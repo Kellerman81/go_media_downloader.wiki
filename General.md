@@ -54,9 +54,6 @@ Parameters:
 Example:
 ```
 [general]
-## Attention: Match Lists and Cases!! ##
-## defaults: num fields: 0, string fields: "", bool fields: false
-## Changes to web, log, limiter and scheduler are only loaded during start! So please restart after changing - you can reload the file using the /api/config/refresh Endpoint
 
 log_level = "Debug"
 db_log_level = "Info"
