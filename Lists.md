@@ -29,7 +29,7 @@ exclude_genre=[]
 include_genre=[]
 ```
 
-## Trakt User List (Movies)
+## Trakt User List
 
 Reads a Trakt User List and adds all elements to your wanted list
 Warning: If you didn't authenticate trakt only public lists are supported!
