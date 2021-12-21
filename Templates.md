@@ -1,0 +1,11 @@
+Template Types:
+* Downloader
+* List
+* Path
+* Regex
+* Notification
+* Scheduler
+* Quality
+* Indexer
+* General
+* Imdb
