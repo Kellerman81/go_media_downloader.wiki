@@ -97,10 +97,20 @@ priority=0`
 
 ## qBittorrent
 
+Send Torrent/Magent directly to qBittorrent (only Version 4.1+ supported)
+Category will be configured in the quality template
 
+Parameters:
+* hostname: Enter host of qBittorrent
+* username: Enter your qBittorrent username
+* password: Enter your qBittorrent password
+* add_paused (optional): Should the nzbs be added as paused downloads?
+* deluge_dl_to: Download incomplete to path
+
+Example:
 `[[downloader]]
-name="enqbit" 
-type="qbittorrent" #Send Torrents or Magnet Urls to qbittorrent client (qBittorrent v4.1+ only)
+name="qbit" 
+type="qbittorrent"
 hostname="192.168.1.1"
 port=8080 # Daemon Port
 username="localclient"
