@@ -9,11 +9,11 @@ Warning: A Template with the Name "Default" must exist!
 
 Define your wanted intervals for all the possible jobs.
 
-Cron Format: "<seconds> <minutes> <hours> <days> <month> <day of week>"
+Cron Format: "seconds minutes hours days month 'day of week'"
 
 Cron Advice: You can use Ranges "12-14" or multiple elements "12,14,16" 
 
-Interval Format: "<number><string>" String has to be "m" for Minutes, "h" for Hours or "d" for days
+Interval Format: "'number''string'" String has to be "m" for Minutes, "h" for Hours or "d" for days
 
 For jobs running only every few days I suggest to use cron since interval jobs look at the start time and cron jobs at the date.
 
