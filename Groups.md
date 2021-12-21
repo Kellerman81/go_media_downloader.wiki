@@ -48,7 +48,7 @@ Parameters: media.movies and media.series have the same!
 		template_notification="pushover"
 		event="added_data" #added_download #added_list
 		title="New Movie added in {{.Configuration}}"
-		message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced }} Replaced: {{ range .Replaced }},{{.}}{{else}}{{.Replaced}}{{end}}{{end}}"
+		message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced }} Replaced: {{ range .Replaced }},{{.}}{{end}}{{end}}"
 		[[media.movies.notification]]
 		template_notification="csvmovies"
 		event="added_data" #added_download #added_list
@@ -187,7 +187,7 @@ Example:
 template_notification="pushover"
 event="added_data" #added_download #added_list
 title="New Movie added in {{.Configuration}}"
-message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced }} Replaced: {{ range .Replaced }},{{.}}{{else}}{{.Replaced}}{{end}}{{end}}"
+message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced }} Replaced: {{ range .Replaced }},{{.}}{{end}}{{end}}"
 
 OR
 
@@ -195,7 +195,7 @@ OR
 template_notification="pushover"
 event="added_data" #added_download #added_list
 title="New Movie added in {{.Configuration}}"
-message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced }} Replaced: {{ range .Replaced }},{{.}}{{else}}{{.Replaced}}{{end}}{{end}}"
+message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced }} Replaced: {{ range .Replaced }},{{.}}{{end}}{{end}}"
 ```
 
 ## Group Notification Naming Explanation
@@ -245,7 +245,23 @@ message="{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifi
 * Source - Type: ParseInfo
 * Time - Type: string
 
-## Fields for Types in Notifications
+## Naming Examples
+* {{.Title}}	Renders the “Title”-field
+* {{.Dbmovie.Title}}	Renders the “Title”-field of the dbmovie
+* {{.Dbserie.Seriename}}	Renders the “Seriename”-field of the dbseries
+* {{if eq .Source.Proper true}} {{else}} {{end}}	Defines an if-Statement (Conditon) - you can skip the else
+* {{if .Movie.Missing}} {{else}} {{end}}	Defines an if-Statement (has Data)
+* {{range .Todos}} {{.}} {{end}}    Starts a loop
+* {{printf \"%02s\" .DbserieEpisode.Season}}    Uses the function "printf" to prefix the Season Field with a "0" (%2) until the length of 2 (s) marks a string (yes the season is a string the episode not)
+* {{printf \"%02d\" .DbserieEpisode.Episode}}    Uses the function "printf" to prefix the Episode Field with a "0" (%2) until the length of 2 (d) marks a integer (yes the season is a string the episode not)
+
+Additional functions available: html (htmlencode), urlquery (urlencode), not, or, and, len
+More examples in the golang documentation: https://pkg.go.dev/text/template
+Good Comparison with python: https://siongui.github.io/2015/02/21/python-jinja2-vs-go-html-template-1/
+
+Multiple Blanks for example due to empty fields will be removed - also Empty Brackets
+
+## Fields for Types in Notifications and Naming
 
 ### Type: nzbwithprio:
 * Prio - Type: int
