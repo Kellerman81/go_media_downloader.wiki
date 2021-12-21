@@ -30,7 +30,7 @@ Parameters:
 * priority (optional): -100 (very low), -50 (low), 0 (normal), 50 (high), 100 (very high), 900 (force)
 
 Example:
-`
+```
 [[downloader]]
 name="nzbget"
 type="nzbget"
@@ -39,8 +39,8 @@ username="admin"
 password=""
 enabled=true
 add_paused=false
-priority=0`
-
+priority=0
+```
 
 ## Sabnzbd
 
@@ -54,7 +54,7 @@ Parameters:
 * priority (optional): -100 = Default Priority (of category), -3 = Duplicate, -2 = Paused, -1 = Low Priority, 0 = Normal Priority, 1 = High Priority, 2 = Force
 
 Example:
-`
+```
 [[downloader]]
 name="sabnzbd"
 type="sabnzbd"
@@ -62,7 +62,8 @@ hostname="192.168.1.1:8080"
 password=""
 enabled=true
 add_paused=false
-priority=0`
+priority=0
+```
 
 ## Deluge
 
@@ -79,7 +80,7 @@ Parameters:
 * deluge_move_to (optional): Move Downloads after finish - path
 
 Example:
-`
+```
 [[downloader]]
 name="deluge"
 type="deluge"
@@ -93,7 +94,8 @@ priority=0
 deluge_dl_to="/downloads/incomplete"
 deluge_move_after=true
 deluge_move_to="/Download/complete"
-priority=0`
+priority=0
+```
 
 ## qBittorrent
 
@@ -108,7 +110,8 @@ Parameters:
 * deluge_dl_to: Download incomplete to path
 
 Example:
-`[[downloader]]
+```
+[[downloader]]
 name="qbit" 
 type="qbittorrent"
 hostname="192.168.1.1"
@@ -117,4 +120,5 @@ username="localclient"
 password="" #Password
 enabled=true
 add_paused=false
-deluge_dl_to="/downloads/incomplete"`
+deluge_dl_to="/downloads/incomplete"
+```
