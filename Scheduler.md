@@ -11,9 +11,9 @@ Define your wanted intervals for all the possible jobs.
 
 Cron Format: "seconds minutes hours days month 'day of week'"
 
-Cron Advice: You can use Ranges "12-14" or multiple elements "12,14,16" 
+Cron Advice: You can use Ranges "12-14" or multiple elements "12,14,16" or "*/3" for every 3 hours for example
 
-Interval Format: "'number''string'" String has to be "m" for Minutes, "h" for Hours or "d" for days
+Interval Format: "'number''string'" String has to be "m" for Minutes, "h" for Hours or "d" for days - ex. "8h" for every 8 hours
 
 For jobs running only every few days I suggest to use cron since interval jobs look at the start time and cron jobs at the date.
 
@@ -76,6 +76,8 @@ Example:
   interval_scan_data = ""
   interval_scan_data_import = ""
   interval_scan_data_missing = ""
+  interval_database_backup = "8h"
+  interval_database_check = "4h"
   name = "Default"
 ```
 
