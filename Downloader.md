@@ -122,3 +122,27 @@ enabled=true
 add_paused=false
 deluge_dl_to="/downloads/incomplete"
 ```
+
+## Transmission
+
+Send Torrent directly to Transmission
+
+Parameters:
+* hostname: Enter url of transmission rpc in the form: "http://localhost:9091/transmission/rpc"
+* username: Enter your transmission username
+* password: Enter your transmission password
+* add_paused (optional): Should the nzbs be added as paused downloads?
+* deluge_dl_to: Download incomplete to path
+
+Example:
+```
+[[downloader]]
+name="Transmission"
+type="transmission"
+hostname="http://localhost:9091/transmission/rpc"
+username=""
+password=""
+enabled=true
+add_paused=false
+deluge_dl_to="/downloads/incomplete"
+```
