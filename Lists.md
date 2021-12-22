@@ -32,11 +32,11 @@ include_genre=[]
 ## Trakt User List
 
 Reads a Trakt User List and adds all elements to your wanted list
+
 Warning: If you didn't authenticate trakt only public lists are supported!
 
 Parameters:
 * type: "traktpublicmovielist" for movies and "traktpublicshowlist" for shows
-* url: Enter url to your watchlist in the form https://www.imdb.com/list/<listid>/export  where listid is your public list 
 * exclude_genre (optional - only movies supported): Array of Genres to skip during import (Requires that your imdb cache is current)
 * include_genre (optional - only movies supported): Array of Genres to require during import (Or not and!) (Requires that your imdb cache is current)
 * min_votes (optional - only movies supported): Enter minimum amount of imdb votes
@@ -59,7 +59,16 @@ exclude_genre=["Horror","Documentary"]
 include_genre=[]
 trakt_username="mytraktname"
 trakt_listname="mytraktlist"
-trakt_listtype="movie" #movie or show
+trakt_listtype="movie"
+
+[[lists]]
+name="TraktUserShow"
+type="traktpublicshowlist" # Import Trakt Public User List
+enabled=true
+limit=20
+trakt_username="mytraktname"
+trakt_listname="mytraktlist"
+trakt_listtype="show"
 ```
 
 ## Trakt Special Lists
@@ -92,12 +101,21 @@ min_votes=200
 min_rating=4.5
 exclude_genre=["Horror","Documentary"]
 include_genre=[]
+
+[[lists]]
+name="TraktPopularShow"
+type="traktseriepopular"
+enabled=true
+limit=20
 ```
 
 ## RSS Nzb Feed
 
 Import Nzb Rss Feed (only movies currently)
+
 If you want to add movies to your wanted list also you need to configure add_found=true for your list configuration in your Media Type Configuration
+
+Attention: You also need to add an Indexer Entry to your Quality Definition
 
 Parameters:
 * URL: Full Url of your rss feed including apikey and additional parameters
@@ -119,6 +137,31 @@ min_votes=200 # Only import movies with at least x votes
 min_rating=4.5 # Only import movies with a minimum rating of x.x 
 exclude_genre=["Horror","Documentary"]
 include_genre=[]
+
+[[media.movies]]
+...
+[[media.movies.lists]]
+  add_found = true
+  enabled = true
+  ignore_template_lists = ["Watchlist"]
+  name = "RSS Feed"
+  template_list = "RSSFeed"
+  template_quality = "HD"
+  template_scheduler = "Default"
+
+[[quality]]
+...
+[[quality.indexers]]
+    additional_query_params = "" #won't be used
+    categories_indexer = "123" # value not important
+    category_dowloader = "Movies" # Please enter
+    custom_query_string = ""
+    history_check_title = true
+    skip_empty_size = true
+    template_downloader = "deluge"
+    template_indexer = "RSSFeed" # in this case it is the list template name !
+    template_path_nzb = "en torrent"
+    template_regex = "en"
 ```
 
 ## Custom Show List
