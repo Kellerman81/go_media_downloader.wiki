@@ -109,6 +109,54 @@ enabled=true
 limit=20
 ```
 
+
+## TMDB Discover
+
+Import special list elements to your wanted list
+
+Parameters:
+* exclude_genre (optional - only movies supported): Array of Genres to skip during import (Requires that your imdb cache is current)
+* include_genre (optional - only movies supported): Array of Genres to require during import (Or not and!) (Requires that your imdb cache is current)
+* min_votes (optional - only movies supported): Enter minimum amount of imdb votes
+* min_rating (optional - only movies supported): Enter minimum imdb rating
+* tmdb_discover: Array of monitored - uses https://developer.themoviedb.org/reference/discover-movie
+
+Example:
+```
+[[lists]]
+name="TMDBDiscover"
+type="tmdbmoviediscover"
+enabled=true
+min_votes=200
+min_rating=4.5
+exclude_genre=["Horror","Documentary"]
+include_genre=[]
+tmdb_discover=['include_video=true&sort_by=primary_release_date.desc&with_companies=4056&with_genres=10749|10751|35']
+```
+
+## TMDB List
+
+Import tmdb list elements to your wanted list
+
+Parameters:
+* exclude_genre (optional - only movies supported): Array of Genres to skip during import (Requires that your imdb cache is current)
+* include_genre (optional - only movies supported): Array of Genres to require during import (Or not and!) (Requires that your imdb cache is current)
+* min_votes (optional - only movies supported): Enter minimum amount of imdb votes
+* min_rating (optional - only movies supported): Enter minimum imdb rating
+* tmdb_list: Array of your list ids
+
+Example:
+```
+[[lists]]
+name="TMDBList"
+type="tmdblist"
+enabled=true
+min_votes=200
+min_rating=4.5
+exclude_genre=["Horror","Documentary"]
+include_genre=[]
+tmdb_list=[123456]
+```
 ## RSS Nzb Feed
 
 Import Nzb Rss Feed (only movies currently)
