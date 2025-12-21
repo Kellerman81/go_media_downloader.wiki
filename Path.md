@@ -1,66 +1,345 @@
-# Path Types
+# Path Configuration
 
-Nothing really different here - only one type
+Paths define where media files are stored and how they should be processed. Paths are used for both media storage locations and import/download destinations.
 
-General Parameters - all required!:
-* Name: Name of Template
-* type: one of the accepted downloader types
-* enabled: state of the template - will it be used or not
+## General Parameters
 
-## Path
+All paths require these parameters:
 
-Parameters:
-* allowed_video_extensions: Array of Video extension to only import/scan
-* allowed_video_extensions_no_rename: Array of Video extension to only import/scan - for a import job here the video file will not be renamed. Works on target path template
-* allowed_other_extensions: Array of Other extensions to also import
-* allowed_other_extensions_no_rename: Array of Other extensions to also import- for a import job here the file will not be renamed. Works on target path template
-* disallowed: Array of path elements which are not allowed for a import job. Works on target path template
-* delete_disallowed: If a disallowed element was found - should the source be deleted (whole folder!). Works on target path template
-* blocked: Array of files to skip
-* min_size: Minimum Release size for indexer scans in MB. Works on source path template
-* max_size: Maximum Release size for indexer scans in MB. Works on source path template
-* min_video_size: Minimum Video file size for imports in MB. Works on target path template
-* check_runtime: Should the Video file runtime be checked for imports? Might cause some releases to be not imported - also it will not import a release splitted into two or more files. Works on target path template
-* max_runtime_difference: Number of minutes the release is allowed to be different (+ and -). Works on target path template
-* delete_wrong_runtime: Should releases with a wrong runtime be deleted. Works on target path template
-* upgrade: If you enter true here old video files will be removed after the new one is imported. Works on target path template
-* use_presort: Do you want to use a Presort folder (prevents overwrite of files) - make sure to set upgrade to false if this is true!. Works on target path template
-* presort_folder_path: Enter the presort folder path here. Works on target path template
-* move_replaced: Should old files be moved to some kind of archive?. Works on target path template
-* move_replaced_target_path: The path of that archive. Works on target path template
-* allowed_languages: Array of language strings accepted as return from fprobe - don't forget to enter '' since some releases don't have a language identifier
-* delete_wrong_language: Should Releases with a wrong language be deleted? Works on target path template
-* cleanup_size_mb: If the folder has a size of x MB or lower it will be deleted. Works on source and target path template
-* upgrade_scan_interval: Number of days to be between every upgrade scan. Oldest Scan date will be scanned first
-* missing_scan_interval: Number of days to be between every missing scan. Oldest Scan date will be scanned first
-* missing_scan_release_date_pre: Number of days before the release we want to start scanning for it. 0 = disabled=all will be scanned
+* **name**: Unique identifier for the path
+* **path**: Absolute directory path for media storage
 
-Example:
-```
+## File Extension Filters
+
+Control which file types are processed and renamed.
+
+### Video Extensions
+
+* **allowed_video_extensions**: Array of video file extensions to process and rename
+  * Example: `['.avi', '.mkv', '.mp4', '.m4v', '.divx', '.mpg']`
+* **allowed_video_extensions_no_rename**: Video files to copy but keep original names
+  * Useful for already organized files
+
+### Other Extensions
+
+* **allowed_other_extensions**: Supplementary files to copy and rename (subtitles, NFO, etc.)
+  * Example: `['.idx', '.sub', '.srt', '.nfo']`
+* **allowed_other_extensions_no_rename**: Supplementary files to copy without renaming
+
+## File Filtering
+
+### Blocked Patterns
+
+* **blocked**: Array of path/filename patterns to completely skip during scanning
+  * Example: `["!old", "@Recycle", ".@__thumb", "sample"]`
+  * Files matching these patterns are ignored entirely
+
+### Disallowed Patterns
+
+* **disallowed**: Array of patterns that prevent file organization but allow download
+  * Example: `['codec.exe', 'setup.exe', '/codec/', 'password', 'cd1', 'cd2']`
+  * Files are downloaded but not moved to organized location
+
+### Automatic Cleanup
+
+* **delete_disallowed**: Delete source folder if disallowed patterns are found (`true`/`false`)
+  * **Warning**: Deletes the entire source folder!
+* **delete_wrong_language**: Delete files with incorrect audio languages (`true`/`false`)
+* **delete_wrong_runtime**: Delete files that fail runtime verification (`true`/`false`)
+* **cleanup_size_mb**: Delete folders smaller than this size in MB
+  * Applies to both source and target paths
+  * Use to remove incomplete/sample files
+  * `0` = don't delete based on size
+
+## Size Requirements
+
+### Search Size Limits (Source Path)
+
+* **min_size**: Minimum release size in MB for indexer searches
+  * Filters out samples and low-quality releases
+  * `0` = no minimum
+* **max_size**: Maximum release size in MB for indexer searches
+  * Filters out bloated releases
+  * `0` = no maximum
+
+### Organization Size Limits (Target Path)
+
+* **min_video_size**: Minimum video file size in MB for organization
+  * Files smaller than this won't be organized
+  * `0` = no minimum
+
+## Runtime Verification
+
+Verify that video file duration matches expected runtime from metadata.
+
+* **check_runtime**: Enable runtime duration verification (`true`/`false`)
+  * Uses ffprobe to check actual file duration
+* **max_runtime_difference**: Maximum allowed difference in minutes
+  * Example: `15` allows ±15 minutes from expected runtime
+* **delete_wrong_runtime**: Delete files that fail runtime check (`true`/`false`)
+
+**Note**: Runtime checking will skip multi-part releases (split into multiple files).
+
+## Audio Language Filtering
+
+Control which audio languages are acceptable.
+
+* **allowed_languages**: Array of ISO 639-1/639-2 language codes
+  * Example: `['eng', 'en', 'English', '']`
+  * Include empty string `''` for files without language metadata
+  * Uses ffprobe to detect audio tracks
+* **delete_wrong_language**: Delete files without allowed audio languages (`true`/`false`)
+
+## Quality Upgrade Control
+
+Manage how quality upgrades are handled.
+
+* **upgrade**: Enable automatic quality upgrades (`true`/`false`)
+  * When `true`, old files are removed when higher quality is imported
+  * When `false`, keeps all versions
+* **upgrade_scan_interval**: Days between upgrade searches per media item
+  * Prevents excessive searching
+  * `0` = check every time
+* **missing_scan_interval**: Days between missing file searches per media item
+* **missing_scan_release_date_pre**: Days before/after release date to start searching
+  * `0` = search immediately for all
+  * Positive value = start X days before release
+  * Prevents searching for unreleased media
+
+## Presort/Staging Directory
+
+Two-stage file organization for manual review before final placement.
+
+* **use_presort**: Enable presort staging directory (`true`/`false`)
+  * **Important**: Set `upgrade = false` when using presort!
+* **presort_folder_path**: Absolute path to staging directory
+  * Files are organized here first
+  * Manually review and approve before final move
+  * Prevents accidental overwrites
+
+## Replaced File Archiving
+
+Move replaced files to archive instead of deleting.
+
+* **move_replaced**: Archive replaced files instead of deleting (`true`/`false`)
+* **move_replaced_target_path**: Absolute path to archive directory
+  * Replaced files are moved here with original structure
+  * Useful for keeping backups of upgraded files
+
+## File Permissions (Unix/Linux)
+
+* **set_chmod**: File permissions in octal format (default: `0777`)
+  * Example: `0644` for rw-r--r--
+* **set_chmod_folder**: Directory permissions in octal format (default: `0777`)
+  * Example: `0755` for rwxr-xr-x
+
+## Naming Template
+
+* **naming**: File/folder naming template using Go template syntax
+  * Configured in media group, not in path template
+  * See Groups documentation for template variables
+
+## Example Configurations
+
+### Basic Movie Path
+
+```toml
 [[paths]]
-name="path"
-path='/folder'
-allowed_video_extensions=['.avi','.mkv','.mp4','.divx','.m4v','.mpg'] 
-allowed_other_extensions=['.idx','.sub','.srt'] 
-allowed_video_extensions_no_rename=[]
-allowed_other_extensions_no_rename=[] 
-disallowed=['codec.exe','setup.exe','/codec/','\codec\','If_you_get_error','password','cd1','cd2']
-blocked=["!old","@Recycle",".@__thumb"]
-min_size = 70
-max_size = 1500
-upgrade='true'
-upgrade_scan_interval = 3
-missing_scan_interval = 1
-missing_scan_release_date_pre = 5min_video_size = 70
-cleanup_size_mb=25
-allowed_languages=['German','Deutsch','deu','ger','']
-delete_disallowed=false
-delete_wrong_language=false
-move_replaced=false
-move_replaced_target_path="/media/movies/!replaced"
-check_runtime = 'true'
-max_runtime_difference = 15
+name = "movies_hd"
+path = "/media/movies"
+allowed_video_extensions = ['.mkv', '.mp4', '.avi', '.m4v']
+allowed_other_extensions = ['.srt', '.sub', '.idx']
+allowed_video_extensions_no_rename = []
+allowed_other_extensions_no_rename = []
+blocked = ["!old", "@Recycle", ".@__thumb", "sample"]
+disallowed = ['codec.exe', 'setup.exe', '/codec/', 'password', 'cd1', 'cd2']
+delete_disallowed = false
+delete_wrong_language = false
 delete_wrong_runtime = false
-use_presort=false
-presort_folder_path="/media/movies_presort"
+min_size = 500            # 500 MB minimum for searches
+max_size = 15000          # 15 GB maximum for searches
+min_video_size = 500      # 500 MB minimum for organization
+upgrade = true
+cleanup_size_mb = 100
+allowed_languages = ['eng', 'en', 'English', '']
+check_runtime = true
+max_runtime_difference = 15
+upgrade_scan_interval = 7
+missing_scan_interval = 1
+missing_scan_release_date_pre = 5
+move_replaced = false
+move_replaced_target_path = ""
+use_presort = false
+presort_folder_path = ""
+set_chmod = 0644
+set_chmod_folder = 0755
+```
+
+### Series Path with Language Filtering
+
+```toml
+[[paths]]
+name = "series_en"
+path = "/media/tv"
+allowed_video_extensions = ['.mkv', '.mp4']
+allowed_other_extensions = ['.srt']
+allowed_video_extensions_no_rename = []
+allowed_other_extensions_no_rename = []
+blocked = ["!old", "sample", ".nzb"]
+disallowed = ['cd1', 'cd2', 'password']
+delete_disallowed = false
+delete_wrong_language = true  # Delete non-English releases
+delete_wrong_runtime = false
+min_size = 100
+max_size = 5000
+min_video_size = 100
+upgrade = true
+cleanup_size_mb = 50
+allowed_languages = ['eng', 'en', 'English', '']  # English only
+check_runtime = true
+max_runtime_difference = 10
+upgrade_scan_interval = 14
+missing_scan_interval = 1
+missing_scan_release_date_pre = 0
+move_replaced = true
+move_replaced_target_path = "/media/tv_archive"
+use_presort = false
+presort_folder_path = ""
+```
+
+### Import Path with Presort
+
+```toml
+[[paths]]
+name = "movies_import"
+path = "/downloads/movies"
+allowed_video_extensions = ['.mkv', '.mp4', '.avi']
+allowed_other_extensions = ['.srt', '.nfo']
+allowed_video_extensions_no_rename = []
+allowed_other_extensions_no_rename = []
+blocked = ["sample", "trailer"]
+disallowed = ['codec', 'setup']
+delete_disallowed = true  # Clean up bad downloads
+delete_wrong_language = false
+delete_wrong_runtime = false
+min_size = 0
+max_size = 0
+min_video_size = 300
+upgrade = false           # Don't auto-upgrade with presort
+cleanup_size_mb = 25      # Remove tiny files
+allowed_languages = ['eng', 'ger', 'deu', 'German', 'English', '']
+check_runtime = true
+max_runtime_difference = 20
+upgrade_scan_interval = 0
+missing_scan_interval = 0
+missing_scan_release_date_pre = 0
+move_replaced = false
+move_replaced_target_path = ""
+use_presort = true        # Enable manual review
+presort_folder_path = "/media/movies_presort"
+```
+
+### Strict Quality Path
+
+```toml
+[[paths]]
+name = "4k_movies"
+path = "/media/movies_4k"
+allowed_video_extensions = ['.mkv', '.mp4']  # High quality formats only
+allowed_other_extensions = ['.srt']
+allowed_video_extensions_no_rename = []
+allowed_other_extensions_no_rename = []
+blocked = ["!old", "sample"]
+disallowed = ['cam', 'ts', 'screener', 'r5']  # Block low quality sources
+delete_disallowed = true  # Remove low quality automatically
+delete_wrong_language = true
+delete_wrong_runtime = true
+min_size = 10000          # 10 GB minimum (4K quality)
+max_size = 80000          # 80 GB maximum
+min_video_size = 10000
+upgrade = true
+cleanup_size_mb = 100
+allowed_languages = ['eng', 'en', 'English', '']
+check_runtime = true
+max_runtime_difference = 10  # Strict runtime checking
+upgrade_scan_interval = 30    # Check monthly for upgrades
+missing_scan_interval = 7
+missing_scan_release_date_pre = 14
+move_replaced = true
+move_replaced_target_path = "/media/movies_4k_archive"
+use_presort = false
+presort_folder_path = ""
+```
+
+## Linking Paths to Media Groups
+
+Paths are linked through media group and quality configurations:
+
+```toml
+# In media group
+[[media.movies.data]]
+template_path = "movies_hd"  # Links to path by name
+
+[[media.movies.data_import]]
+template_path = "movies_import"  # Import/download destination
+
+# In quality template
+[[quality.quality_indexer]]
+indexer = "nzbgeek"
+template_path = "movies_hd"  # Where to organize files from this indexer
+```
+
+## Tips
+
+1. **Start Permissive**: Begin with loose filters and tighten based on experience
+2. **Test Presort**: Use presort for high-value collections to prevent mistakes
+3. **Language Detection**: Include empty string `''` in allowed_languages for files without tags
+4. **Size Limits**: Set realistic minimums to filter samples, reasonable maximums to avoid bloat
+5. **Runtime Checking**: Useful for quality control but may reject valid multi-part releases
+6. **Archive Replaced**: Enable `move_replaced` to keep history of upgrades
+7. **Cleanup Size**: Set `cleanup_size_mb` high enough to not delete valid content
+8. **Upgrade Intervals**: Balance freshness vs server load with scan intervals
+9. **Permissions**: On shared systems, use appropriate chmod values
+10. **Blocked vs Disallowed**: Use `blocked` to skip entirely, `disallowed` to download but not organize
+
+## Common Patterns
+
+### Disallowed Patterns
+
+Block common problematic content:
+```toml
+disallowed = [
+  'codec.exe', 'setup.exe', 'install.exe',  # Executables
+  '/codec/', '\codec\', '/crack/', '/keygen/',  # Suspicious folders
+  'password', 'pass.txt',  # Password files
+  'cd1', 'cd2', 'part1', 'part2',  # Multi-part (if not wanted)
+  'If_you_get_error', 'READ_ME'  # Spam files
+]
+```
+
+### Blocked Patterns
+
+Skip temporary/system files:
+```toml
+blocked = [
+  "!old", "!backup",  # Archive folders
+  "@Recycle", "@eaDir",  # Recycle bins
+  ".@__thumb", ".AppleDouble", ".DS_Store",  # System files
+  "sample", "trailer", "extras",  # Unwanted content
+  ".nzb", ".torrent"  # Source files
+]
+```
+
+### Language Codes
+
+Common language configurations:
+```toml
+# English only
+allowed_languages = ['eng', 'en', 'English', '']
+
+# English and German
+allowed_languages = ['eng', 'en', 'English', 'ger', 'deu', 'German', 'Deutsch', '']
+
+# Multiple languages
+allowed_languages = ['eng', 'en', 'fre', 'fr', 'spa', 'es', 'ita', 'it', '']
 ```
