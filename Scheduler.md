@@ -1,96 +1,428 @@
-# Scheduler Types
+# Scheduler Configuration
 
-General Parameters - all required!:
-* Name: Name of Template
+Schedulers define when automated tasks run. You can use interval-based or cron-based scheduling for different task types.
 
-Warning: A Template with the Name "Default" must exist!
+## General Parameters
 
-## Scheduler
+* **name**: Unique identifier for the scheduler
+  * **Required**: A scheduler named `Default` must exist!
 
-Define your wanted intervals for all the possible jobs.
+## Scheduling Format
 
-Cron Format: "seconds minutes hours days month 'day of week'"
+You can use either **interval** or **cron** format for each task type. Both can be combined - if both are set, both will trigger.
 
-Cron Advice: You can use Ranges "12-14" or multiple elements "12,14,16" or "*/3" for every 3 hours for example
+### Interval Format
 
-Interval Format: "'number''string'" String has to be "m" for Minutes, "h" for Hours or "d" for days - ex. "8h" for every 8 hours
+Time-based intervals: `"<number><unit>"`
+* **m** = minutes (e.g., `"15m"` = every 15 minutes)
+* **h** = hours (e.g., `"8h"` = every 8 hours)
+* **d** = days (e.g., `"3d"` = every 3 days)
 
-For jobs running only every few days I suggest to use cron since interval jobs look at the start time and cron jobs at the date.
+**Note**: Intervals are based on start time, not specific times of day.
 
-Skip or leave empty to disable the scheduler
+### Cron Format
 
-Parameters all also possible with cron_ for cron scheduler instead of interval scheduler - you can also combine both - if a job is already running and a new one should start of the same type it will be ignored:
-* interval_feeds: Interval your feeds will be queried
-* interval_feeds_refresh_movies: Interval when an incremental meta data refresh will be run on movies
-* interval_feeds_refresh_movies_full: Interval when a full meta data refresh will be run on movies
-* interval_feeds_refresh_series: Interval when an incremental meta data refresh will be run on series
-* interval_feeds_refresh_series_full: Interval when a full meta data refresh will be run on series
-* interval_imdb: Interval in which your imdb database will be refreshed. Don't do it to fast it will be slow on non SSD systems - For me it takes 3 to 10 minutes to build
-* interval_indexer_missing/upgrade: Interval in which we will perform an incremental release scan for missing or upgradable entries (only searches for imdbid or thetvdbid)
-* interval_indexer_missing/upgrade_full: Interval in which we will perform an full release scan for missing or upgradable entries (a lot of api calls!) (only searches for imdbid or thetvdbid)
-* interval_indexer_missing/upgrade_title: Interval in which we will perform an incremental release scan for missing or upgradable entries (also searches for titles)
-* interval_indexer_missing/upgrade_full_title: Interval in which we will perform an full release scan for missing or upgradable entries (also searches for titles)
-* interval_rss: Interval in which we will do a RSS call to look for newly added stuff
-* interval_scan_data: Interval in which we will look into the target folders for added stuff
-* interval_scan_data_missing: Interval in which we will look into the target folders for missing stuff
-* interval_scan_data_import: Interval in which we will look into the source folders for new stuff to put into the target folders
-* interval_database_backup: Interval in which we will perform a backup of the database - will be saved to /Backup/
-* interval_database_check: Interval in which we will perform an integrity check of the database - the program will shutdown if an error is detected
+Standard cron expression: `"seconds minutes hours days month day_of_week"`
 
-Example:
-```
+**Examples:**
+* `"0 0 2 * * *"` - Every day at 2:00 AM
+* `"0 */15 * * * *"` - Every 15 minutes
+* `"0 0 */8 * * *"` - Every 8 hours
+* `"0 0 5 * * sat"` - Every Saturday at 5:00 AM
+* `"0 0 0 1 * *"` - First day of each month at midnight
+
+**Advanced Cron:**
+* Ranges: `12-14` (hours 12 through 14)
+* Multiple: `2,11,20` (at 2, 11, and 20)
+* Steps: `*/3` (every 3 units)
+* Special: `7#4` (fourth Sunday), `7L` (last Sunday)
+
+**Cron Testers:**
+* https://www.jstoolset.com/cron
+* https://crontab.guru (limited to traditional 5-field format)
+
+## Scheduled Task Types
+
+Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
+
+### List/Feed Management
+
+**Feed Import and Refresh:**
+
+* **interval_feeds** / **cron_feeds**: Import new items from configured lists
+  * Checks IMDB, Trakt, Plex, Jellyfin, TMDB lists
+  * Recommended: `"1d"` or `"0 0 2 * * *"` (daily at 2 AM)
+
+* **interval_feeds_refresh_movies** / **cron_feeds_refresh_movies**: Incremental movie metadata refresh
+  * Updates metadata for recently added movies
+  * Recommended: `"6h"` or `"0 0 */6 * * *"`
+
+* **interval_feeds_refresh_movies_full** / **cron_feeds_refresh_movies_full**: Full movie metadata refresh
+  * Updates all movie metadata from sources
+  * Recommended: `"7d"` or `"0 0 3 */7 * *"` (weekly)
+
+* **interval_feeds_refresh_series** / **cron_feeds_refresh_series**: Incremental series metadata refresh
+  * Updates metadata for recently added series
+  * Recommended: `"6h"`
+
+* **interval_feeds_refresh_series_full** / **cron_feeds_refresh_series_full**: Full series metadata refresh
+  * Updates all series metadata
+  * Recommended: `"7d"`
+
+### Indexer Searches
+
+**Missing Content:**
+
+* **interval_indexer_missing** / **cron_indexer_missing**: Incremental missing search (ID-based)
+  * Searches by IMDB ID or TVDB ID only
+  * Faster, fewer API calls
+  * Recommended: `"40m"` or `"0 */40 * * * *"`
+
+* **interval_indexer_missing_title** / **cron_indexer_missing_title**: Incremental missing search (with titles)
+  * Searches by ID and title
+  * More thorough but more API calls
+  * Recommended: `"90m"` or `"0 */90 * * * *"`
+
+* **interval_indexer_missing_full** / **cron_indexer_missing_full**: Full missing search (ID-based)
+  * Searches all missing items by ID
+  * Intensive, use sparingly
+  * Recommended: `"7d"` or `"0 0 9 */7 * *"` (weekly)
+
+* **interval_indexer_missing_full_title** / **cron_indexer_missing_full_title**: Full missing search (with titles)
+  * Most thorough, most API calls
+  * Recommended: `"14d"` or `"0 0 9 3,17 * *"` (twice monthly)
+
+**Upgrade Searches:**
+
+* **interval_indexer_upgrade** / **cron_indexer_upgrade**: Incremental upgrade search (ID-based)
+  * Searches for quality upgrades by ID
+  * Recommended: `"60m"` or `"0 0 * * * *"` (hourly)
+
+* **interval_indexer_upgrade_title** / **cron_indexer_upgrade_title**: Incremental upgrade search (with titles)
+  * Searches for upgrades by ID and title
+  * Recommended: `"3h"` or `"0 0 */3 * * *"`
+
+* **interval_indexer_upgrade_full** / **cron_indexer_upgrade_full**: Full upgrade search (ID-based)
+  * Searches all items for upgrades by ID
+  * Recommended: `"14d"`
+
+* **interval_indexer_upgrade_full_title** / **cron_indexer_upgrade_full_title**: Full upgrade search (with titles)
+  * Most thorough upgrade search
+  * Recommended: `"30d"` or `"0 0 8 4 * *"` (monthly on 4th)
+
+**RSS Monitoring:**
+
+* **interval_indexer_rss** / **cron_indexer_rss**: RSS feed monitoring
+  * Checks indexer RSS feeds for new releases
+  * Recommended: `"15m"` or `"0 */15 * * * *"`
+
+**Note**: Movies have an additional RSS season-based search not listed here but available in the code.
+
+### File Scanning
+
+* **interval_scan_data** / **cron_scan_data**: Scan media folders for new/changed files
+  * Full scan of organized media directories
+  * Recommended: `"1h"` or `"0 0 * * * *"` (hourly)
+
+* **interval_scan_data_missing** / **cron_scan_data_missing**: Check for missing files
+  * Verifies media still exists on disk
+  * Recommended: `"1d"` or `"0 0 2 * * *"` (daily at 2 AM)
+
+* **interval_scan_data_import** / **cron_scan_data_import**: Scan import folders for new files
+  * Processes download/import directories
+  * Recommended: `"15m"` or `"0 */15 * * * *"`
+
+### System Maintenance
+
+* **interval_imdb** / **cron_imdb**: IMDB database refresh
+  * Downloads and rebuilds local IMDB database
+  * Can take 3-10+ minutes depending on system
+  * Recommended: `"3d"` or `"0 0 4 */3 * *"` (every 3 days)
+
+* **interval_database_backup** / **cron_database_backup**: Database backup
+  * Creates backup in `/Backup/` directory
+  * Recommended: `"8h"` or `"0 0 */8 * * *"`
+
+* **interval_database_check** / **cron_database_check**: Database integrity check
+  * Verifies database is not corrupted
+  * **Application shuts down if errors detected!**
+  * Recommended: `"4h"` or `"0 0 */4 * * *"`
+
+* **interval_cache_refresh** / **cron_cache_refresh**: Cache refresh
+  * Clears and rebuilds internal caches
+  * Recommended: `"6h"`
+
+## Example Configurations
+
+### Default Scheduler (Balanced)
+
+```toml
 [[scheduler]]
-  cron_feeds = "0 0 */8 * * *"
-  cron_feeds_refresh_movies = ""
-  cron_feeds_refresh_movies_full = ""
-  cron_feeds_refresh_series = ""
-  cron_feeds_refresh_series_full = ""
-  cron_imdb = ""
-  cron_indexer_missing = ""
-  cron_indexer_missing_full = ""
-  cron_indexer_missing_full_title = "0 0 9 3,13,27 * *"
-  cron_indexer_missing_title = "0 */90 * * * *"
-  cron_indexer_rss = "0 */15 * * * *"
-  cron_indexer_upgrade = ""
-  cron_indexer_upgrade_full = ""
-  cron_indexer_upgrade_full_title = "0 0 8 4 * *"
-  cron_indexer_upgrade_title = "0 0 */3 * * *"
-  cron_scan_data = "0 0 */1 * * *"
-  cron_scan_data_import = "0 */15 * * * *"
-  cron_scan_data_missing = "0 0 2 */3 * *"
-  interval_feeds = ""
-  interval_feeds_refresh_movies = ""
-  interval_feeds_refresh_movies_full = ""
-  interval_feeds_refresh_series = ""
-  interval_feeds_refresh_series_full = ""
-  interval_imdb = ""
-  interval_indexer_missing = ""
-  interval_indexer_missing_full = ""
-  interval_indexer_missing_full_title = ""
-  interval_indexer_missing_title = ""
-  interval_indexer_rss = ""
-  interval_indexer_upgrade = ""
-  interval_indexer_upgrade_full = ""
-  interval_indexer_upgrade_full_title = ""
-  interval_indexer_upgrade_title = ""
-  interval_scan_data = ""
-  interval_scan_data_import = ""
-  interval_scan_data_missing = ""
-  interval_database_backup = "8h"
-  interval_database_check = "4h"
-  name = "Default"
+name = "Default"
+
+# List/Feed Management
+interval_feeds = "1d"
+interval_feeds_refresh_movies = "6h"
+interval_feeds_refresh_movies_full = "7d"
+interval_feeds_refresh_series = "6h"
+interval_feeds_refresh_series_full = "7d"
+
+# Indexer Searches - Missing
+interval_indexer_missing = "40m"
+interval_indexer_missing_title = "90m"
+interval_indexer_missing_full = "7d"
+interval_indexer_missing_full_title = "14d"
+
+# Indexer Searches - Upgrades
+interval_indexer_upgrade = "60m"
+interval_indexer_upgrade_title = "3h"
+interval_indexer_upgrade_full = "14d"
+interval_indexer_upgrade_full_title = "30d"
+
+# RSS Monitoring
+interval_indexer_rss = "15m"
+
+# File Scanning
+interval_scan_data = "1h"
+interval_scan_data_missing = "1d"
+interval_scan_data_import = "15m"
+
+# System Maintenance
+interval_imdb = "3d"
+interval_database_backup = "8h"
+interval_database_check = "4h"
+interval_cache_refresh = "6h"
 ```
 
+### Cron-Based Scheduler (Scheduled Times)
 
-### Cron Examples
-* cron_feeds="0 0 2 * * *" to update the feeds at 2 in the morning
-* cron_feeds="0 0 2,11 * * *" to update the feeds at 2 and 11 in the morning
-* cron_feeds="0 0 5 * * sat" to update the feeds at 5 every saturday
-* cron_feeds="0 */15 * * * *" to update the feeds every 15 minutes
-* cron_feeds="0 0 0 1 * *" to update the feeds once a month
-* 0 */15 12-16 * * sat == Every 15 minutes, between 12:00 PM and 04:59 PM, only on Saturday
-* 0 0 11 * * 7#4 == At 11:00 AM, on the fourth Sunday of the month
-* 0 0 11 * * 7L == At 11:00 AM, on the last Sunday of the month
+```toml
+[[scheduler]]
+name = "Default"
 
-Cron Definition: https://en.wikipedia.org/wiki/Cron  
-Cron Tester: https://www.jstoolset.com/cron
+# List/Feed Management - Daily at specific times
+cron_feeds = "0 0 2 * * *"                    # 2 AM daily
+cron_feeds_refresh_movies = "0 0 */6 * * *"   # Every 6 hours
+cron_feeds_refresh_movies_full = "0 0 3 */7 * *"  # Weekly at 3 AM
+cron_feeds_refresh_series = "0 0 */6 * * *"
+cron_feeds_refresh_series_full = "0 0 3 */7 * *"
+
+# Indexer Searches - Missing
+cron_indexer_missing = "0 */40 * * * *"        # Every 40 minutes
+cron_indexer_missing_title = "0 */90 * * * *"  # Every 90 minutes
+cron_indexer_missing_full = "0 0 9 */7 * *"    # Weekly at 9 AM
+cron_indexer_missing_full_title = "0 0 9 3,17 * *"  # 3rd and 17th at 9 AM
+
+# Indexer Searches - Upgrades
+cron_indexer_upgrade = "0 0 * * * *"           # Hourly
+cron_indexer_upgrade_title = "0 0 */3 * * *"   # Every 3 hours
+cron_indexer_upgrade_full = "0 0 8 */14 * *"   # Every 14 days at 8 AM
+cron_indexer_upgrade_full_title = "0 0 8 4 * *"  # 4th of month at 8 AM
+
+# RSS Monitoring
+cron_indexer_rss = "0 */15 * * * *"            # Every 15 minutes
+
+# File Scanning
+cron_scan_data = "0 0 * * * *"                 # Hourly
+cron_scan_data_missing = "0 0 2 * * *"         # 2 AM daily
+cron_scan_data_import = "0 */15 * * * *"       # Every 15 minutes
+
+# System Maintenance
+cron_imdb = "0 0 4 */3 * *"                    # Every 3 days at 4 AM
+cron_database_backup = "0 0 */8 * * *"         # Every 8 hours
+cron_database_check = "0 0 */4 * * *"          # Every 4 hours
+cron_cache_refresh = "0 0 */6 * * *"           # Every 6 hours
+
+# Leave intervals empty when using cron
+interval_feeds = ""
+interval_feeds_refresh_movies = ""
+# ... etc
+```
+
+### Light Scheduler (Minimal Resource Usage)
+
+```toml
+[[scheduler]]
+name = "Light"
+
+# Minimal list refresh
+interval_feeds = "2d"
+interval_feeds_refresh_movies = "12h"
+interval_feeds_refresh_movies_full = "30d"
+interval_feeds_refresh_series = "12h"
+interval_feeds_refresh_series_full = "30d"
+
+# Minimal indexer searches
+interval_indexer_missing = "2h"
+interval_indexer_missing_title = ""           # Disabled
+interval_indexer_missing_full = "14d"
+interval_indexer_missing_full_title = ""      # Disabled
+
+interval_indexer_upgrade = "4h"
+interval_indexer_upgrade_title = ""           # Disabled
+interval_indexer_upgrade_full = "30d"
+interval_indexer_upgrade_full_title = ""      # Disabled
+
+# Less frequent RSS
+interval_indexer_rss = "30m"
+
+# Standard file scanning
+interval_scan_data = "2h"
+interval_scan_data_missing = "2d"
+interval_scan_data_import = "30m"
+
+# Standard maintenance
+interval_imdb = "7d"
+interval_database_backup = "12h"
+interval_database_check = "8h"
+interval_cache_refresh = "12h"
+```
+
+### Aggressive Scheduler (Maximum Coverage)
+
+```toml
+[[scheduler]]
+name = "Aggressive"
+
+# Frequent list updates
+interval_feeds = "12h"
+interval_feeds_refresh_movies = "3h"
+interval_feeds_refresh_movies_full = "3d"
+interval_feeds_refresh_series = "3h"
+interval_feeds_refresh_series_full = "3d"
+
+# Very frequent searches
+interval_indexer_missing = "20m"
+interval_indexer_missing_title = "45m"
+interval_indexer_missing_full = "3d"
+interval_indexer_missing_full_title = "7d"
+
+interval_indexer_upgrade = "30m"
+interval_indexer_upgrade_title = "90m"
+interval_indexer_upgrade_full = "7d"
+interval_indexer_upgrade_full_title = "14d"
+
+# Very frequent RSS
+interval_indexer_rss = "10m"
+
+# Frequent file scanning
+interval_scan_data = "30m"
+interval_scan_data_missing = "12h"
+interval_scan_data_import = "10m"
+
+# More frequent maintenance
+interval_imdb = "1d"
+interval_database_backup = "4h"
+interval_database_check = "2h"
+interval_cache_refresh = "3h"
+```
+
+## Per-List Scheduler Override
+
+You can override the scheduler for specific lists in media group configuration:
+
+```toml
+[[media.movies.lists]]
+name = "Priority List"
+template_list = "Trakt_Popular"
+template_quality = "HD"
+template_scheduler = "Aggressive"  # Use different scheduler for this list
+```
+
+## Disabling Schedulers
+
+To disable all scheduled tasks globally, set in general configuration:
+```toml
+[general]
+scheduler_disabled = true
+```
+
+To disable a specific task, leave both `interval_*` and `cron_*` empty:
+```toml
+interval_indexer_upgrade_full_title = ""
+cron_indexer_upgrade_full_title = ""
+```
+
+## Tips
+
+1. **Start Conservative**: Begin with longer intervals, reduce as needed
+2. **Use Cron for Daily Tasks**: Better for specific times (e.g., night backups)
+3. **Use Intervals for Frequent Tasks**: Simpler for short periods (15m, 1h)
+4. **Balance Load**: Spread intensive tasks across different times
+5. **Monitor API Usage**: Adjust search intervals to respect indexer limits
+6. **RSS is Critical**: Keep RSS intervals short (10-15m) for new releases
+7. **Incremental First**: Use incremental searches more frequently than full
+8. **Title Searches Cost More**: ID-only searches use fewer API calls
+9. **Import Folders**: Match import scan interval to download client completion times
+10. **IMDB Refresh**: Can be slow on HDD, use longer intervals
+
+## Task Dependencies
+
+Some tasks depend on others completing first:
+* **Feed refresh** should complete before **indexer searches**
+* **Data import** should run before **data scan**
+* **IMDB refresh** should complete before **feed imports** (if using IMDB filters)
+
+Stagger these appropriately with cron scheduling.
+
+## Resource Considerations
+
+**Heavy Tasks** (use longer intervals):
+* `*_full` and `*_full_title` searches (many API calls)
+* `interval_imdb` (disk I/O intensive)
+* `cron_feeds_refresh_*_full` (API intensive)
+
+**Light Tasks** (can run frequently):
+* `interval_indexer_rss` (minimal API calls)
+* `interval_scan_data_import` (local file system only)
+* `interval_database_check` (quick unless errors found)
+
+**API Rate Limited** (respect limits):
+* All `indexer_*` tasks count against indexer rate limits
+* All `feeds_refresh_*` tasks count against metadata API limits
+
+## Cron Expression Examples
+
+```toml
+# Every 15 minutes
+"0 */15 * * * *"
+
+# Every hour at :00
+"0 0 * * * *"
+
+# Every 3 hours
+"0 0 */3 * * *"
+
+# Daily at 2 AM
+"0 0 2 * * *"
+
+# Every weekday at 9 AM
+"0 0 9 * * mon-fri"
+
+# Every Saturday at 5 AM
+"0 0 5 * * sat"
+
+# First day of month at midnight
+"0 0 0 1 * *"
+
+# Every 10th and 25th at 3 AM
+"0 0 3 10,25 * *"
+
+# Between 12 PM and 5 PM, every 15 minutes, only Saturday
+"0 */15 12-16 * * sat"
+
+# Fourth Sunday of month at 11 AM
+"0 0 11 * * 7#4"
+
+# Last Sunday of month at 11 AM
+"0 0 11 * * 7L"
+```
+
+**Day of Week Values:**
+* 0 or 7 = Sunday
+* 1 = Monday
+* 2 = Tuesday
+* 3 = Wednesday
+* 4 = Thursday
+* 5 = Friday
+* 6 = Saturday
