@@ -1,26 +1,49 @@
 Welcome to the go_media_downloader wiki!
 
-Before the first run you have to define your configuration (config.toml) - this wiki will hopefully help with that
+Before the first run you have to define your configuration (config.toml) - this wiki will help with that.
 
-Steps: You can rearrange as much as you want.
-* Define your general settings -> [General](https://github.com/Kellerman81/go_media_downloader/wiki/General)
+## Configuration Steps
 
-* Define your groups - do you want to use the software for movies and/or series -> [Groups](https://github.com/Kellerman81/go_media_downloader/wiki/Groups)
+You can configure these in any order:
 
-* Define your paths - where do you want to download media to - where is your media located -> [Paths](https://github.com/Kellerman81/go_media_downloader/wiki/Path)
+1. **[General](https://github.com/Kellerman81/go_media_downloader/wiki/General)** - Define general application settings (ports, workers, logging, caching)
 
-* Define your lists - where do you manage your wanted entries -> [Lists](https://github.com/Kellerman81/go_media_downloader/wiki/Lists)
+2. **[Groups](https://github.com/Kellerman81/go_media_downloader/wiki/Groups)** - Define media groups (movies and/or TV series collections)
 
-* Define your qualities -> [Qualities](https://github.com/Kellerman81/go_media_downloader/wiki/Qualities)
+3. **[Paths](https://github.com/Kellerman81/go_media_downloader/wiki/Path)** - Configure download destinations and media storage locations
 
-* Define your indexers - where do you want to search for releases -> [Indexers](https://github.com/Kellerman81/go_media_downloader/wiki/Indexers)
+4. **[Lists](https://github.com/Kellerman81/go_media_downloader/wiki/Lists)** - Set up list sources (IMDB, Trakt, Plex, Jellyfin, custom scrapers)
 
-* Define your regex - which releases do you want to filter out -> [Regex](https://github.com/Kellerman81/go_media_downloader/wiki/Regex)
+5. **[Qualities](https://github.com/Kellerman81/go_media_downloader/wiki/Qualities)** - Define quality profiles (resolution, codecs, audio formats)
 
-* Define your downloaders - which software do you use for your donwloads -> [Downloader](https://github.com/Kellerman81/go_media_downloader/wiki/Downloader)
+6. **[Indexers](https://github.com/Kellerman81/go_media_downloader/wiki/Indexers)** - Configure indexers (Newznab/Torznab sources)
 
-* Define your schedulers - when and how often do you want to run stuff -> [Scheduler](https://github.com/Kellerman81/go_media_downloader/wiki/Scheduler)
+7. **[Regex](https://github.com/Kellerman81/go_media_downloader/wiki/Regex)** - Set up custom regex patterns for filtering releases
 
-If you change your configuration after the start by editing the file you have to tell it to reload - Use http://'server':'port'/api/config/refresh?apikey='apikey'
+8. **[Downloader](https://github.com/Kellerman81/go_media_downloader/wiki/Downloader)** - Configure download clients (SABnzbd, qBittorrent, etc.)
 
-Also after the start you can check your priorities of the qualities: http://'server':'port'/api/quality/'qualitytemplatename'/'groupname'?apikey='apikey'
+9. **[Scheduler](https://github.com/Kellerman81/go_media_downloader/wiki/Scheduler)** - Set up automated task schedules (searches, RSS, scanning)
+
+10. **[Notification](https://github.com/Kellerman81/go_media_downloader/wiki/Notification)** - Configure notifications (Pushover, Gotify, Apprise, etc.)
+
+11. **[API](https://github.com/Kellerman81/go_media_downloader/wiki/API)** - API endpoints and usage documentation
+
+## Configuration Management
+
+**Hot Reload:**
+If you edit config.toml while the application is running, reload configuration with:
+```
+http://server:port/api/config/refresh?apikey=your_api_key
+```
+
+Or use the file watcher feature by enabling `enable_file_watcher = true` in general settings for automatic reload on config changes.
+
+**Check Quality Priorities:**
+View computed quality priorities for a media group:
+```
+http://server:port/api/quality/qualitytemplatename/groupname?apikey=your_api_key
+```
+
+## Web Interface
+
+Access the web interface at `http://server:port` (default port: 9090) using your configured API key for authentication.
