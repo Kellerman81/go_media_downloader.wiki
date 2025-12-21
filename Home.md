@@ -28,6 +28,10 @@ You can configure these in any order:
 
 11. **[API](https://github.com/Kellerman81/go_media_downloader/wiki/API)** - API endpoints and usage documentation
 
+## Web Interface
+
+12. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Web interface features and tools (cron generator, naming tester, quality reorder, database management)
+
 ## Configuration Management
 
 **Hot Reload:**
