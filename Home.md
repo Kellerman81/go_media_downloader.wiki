@@ -1,5 +1,9 @@
 Welcome to the go_media_downloader wiki!
 
+## Getting Started
+
+**New users:** Start with the **[Installation Guide](https://github.com/Kellerman81/go_media_downloader/wiki/Install)** for step-by-step setup instructions for Windows, Linux, or Docker.
+
 Before the first run you have to define your configuration (config.toml) - this wiki will help with that.
 
 ## Configuration Steps
