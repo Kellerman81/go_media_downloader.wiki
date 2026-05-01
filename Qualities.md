@@ -1,6 +1,6 @@
 # Quality Configuration
 
-Quality profiles define what video quality, resolution, codec, and audio formats are acceptable for your media. Each profile can have multiple indexers with custom priority rules.
+Quality profiles define what video quality, resolution, codec, and audio formats are acceptable for your media. Each profile can have multiple indexers with custom priority rules. For music and audiobook media types, additional audio-specific filtering options are available.
 
 ## General Parameters
 
@@ -171,6 +171,40 @@ Control which quality characteristics affect automatic release ranking.
   * Higher values = more selective upgrades, lower values = more aggressive
   * Typical values: `0-50` (0 = any improvement, 20 = significant improvement only)
   * Default: `0`
+
+## Music / Audiobook Quality Settings
+
+These settings apply to music and audiobook media types and control audio format filtering and priority.
+
+### Audio Format Filtering
+
+* **wanted_audio_formats**: Array of accepted audio formats for music/audiobooks
+  * Empty array = allow all formats
+  * Common values: `['flac', 'alac', 'wav', 'mp3', 'aac', 'ogg', 'opus', 'm4a', 'm4b']`
+  * Example: `['flac', 'mp3']` to accept only FLAC and MP3
+
+* **min_audio_bitrate**: Minimum audio bitrate in kbps to accept (`0` = no minimum)
+  * Releases below this bitrate are rejected
+  * Typical values: `128`, `192`, `256`, `320` for lossy; `0` for lossless (bitrate varies)
+  * Default: `0`
+
+* **prefer_lossless**: Give lossless audio formats a significant priority bonus (`true`/`false`)
+  * When `true`, FLAC/ALAC/WAV releases rank higher than MP3/AAC/OGG
+  * Recommended: `true` for audiophile music libraries
+  * Default: `false`
+
+### Audio Priority Settings
+
+* **use_for_priority_audio_format**: Include audio format (lossless vs lossy) in priority calculations (`true`/`false`)
+  * When `true`, lossless formats (FLAC, ALAC, WAV) receive higher priority scores than lossy (MP3, AAC, OGG)
+  * Recommended: `true` for music, where format quality matters
+  * Default: `false`
+
+* **use_for_priority_audio_bitrate**: Include audio bitrate in priority calculations (`true`/`false`)
+  * When `true`, higher bitrates (320 kbps) rank above lower bitrates (128 kbps)
+  * Useful when lossless is not available or file size is a concern
+  * Recommended: `true` for music if not prioritising lossless exclusively
+  * Default: `false`
 
 ## Quality Reordering System
 
@@ -558,6 +592,34 @@ use_for_priority_min_difference = 15
   category_downloader = "movies"
   skip_empty_size = false
   categories_indexer = "2030,2040"
+```
+
+### Music / Audiobook Quality Profile
+
+```toml
+[[quality]]
+name = "Music_Lossless"
+wanted_resolution = []       # Not used for audio
+wanted_quality = []          # Not used for audio
+wanted_audio = []            # Not used for audio (use wanted_audio_formats instead)
+wanted_codec = []            # Not used for audio
+wanted_audio_formats = ['flac', 'alac', 'mp3']
+min_audio_bitrate = 192      # Reject anything below 192 kbps
+prefer_lossless = true
+use_for_priority_audio_format = true
+use_for_priority_audio_bitrate = true
+use_for_priority_min_difference = 10
+backup_search_for_title = true
+backup_search_for_alternate_title = true
+check_title = true
+
+  [[quality.indexers]]
+  template_indexer = "music-indexer"
+  template_downloader = "sabnzbd"
+  template_regex = ""
+  category_downloader = "Music"
+  skip_empty_size = false
+  categories_indexer = "3000,3010,3030,3040"
 ```
 
 ## Tips

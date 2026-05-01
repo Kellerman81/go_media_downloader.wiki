@@ -1,6 +1,6 @@
 # List Configuration
 
-Lists define sources for media you want to track and download. Multiple list sources are supported including IMDB, Trakt, Plex, Jellyfin, TMDB, and custom configurations.
+Lists define sources for media you want to track and download. Multiple list sources are supported including IMDB, Trakt, Plex, Jellyfin, TMDB, music charts, book bestsellers, and custom configurations.
 
 ## General Parameters
 
@@ -142,7 +142,9 @@ limit = 20
 
 Import from TMDB user-created lists.
 
-**Type:** `tmdblist`
+**Types:**
+* `tmdblist` - Movie lists
+* `tmdbshowlist` - TV show lists
 
 **Parameters:**
 * **tmdb_list**: Array of TMDB list IDs (e.g., `[123456, 789012]`)
@@ -155,7 +157,7 @@ Import from TMDB user-created lists.
 3. The list ID is in the URL (e.g., `123456`)
 4. Or browse lists at https://www.themoviedb.org/list
 
-**Example:**
+**Example (Movies):**
 ```toml
 [[lists]]
 name = "TMDB_Custom_List"
@@ -169,15 +171,63 @@ tmdb_list = [123456, 789012]
 remove_from_list = false  # Set to true to auto-remove from TMDB list
 ```
 
-### 5. TMDB Discover
+**Example (TV Shows):**
+```toml
+[[lists]]
+name = "TMDB_Show_List"
+type = "tmdbshowlist"
+enabled = true
+tmdb_list = [123456]
+```
+
+### 5. TMDB Automated Lists
+
+Import from TMDB's built-in popular, trending, and upcoming lists — no additional parameters required beyond common filters.
+
+**Types:**
+* **Movies:**
+  * `tmdbmoviepopular` - Popular movies
+  * `tmdbmovietrending` - Trending movies
+  * `tmdbmovieupcoming` - Upcoming/new release movies
+* **TV Shows:**
+  * `tmdbseriepopular` - Popular TV series
+  * `tmdbserietrending` - Trending TV series
+
+**Example:**
+```toml
+[[lists]]
+name = "TMDB_Popular_Movies"
+type = "tmdbmoviepopular"
+enabled = true
+limit = "20"
+min_votes = 500
+min_rating = 6.0
+
+[[lists]]
+name = "TMDB_Upcoming"
+type = "tmdbmovieupcoming"
+enabled = true
+limit = "10"
+
+[[lists]]
+name = "TMDB_Popular_Shows"
+type = "tmdbseriepopular"
+enabled = true
+limit = "20"
+```
+
+### 6. TMDB Discover
 
 Use TMDB's discover API with custom filters.
 
-**Type:** `tmdbmoviediscover`
+**Types:**
+* `tmdbmoviediscover` - Discover movies
+* `tmdbshowdiscover` - Discover TV shows
 
 **Parameters:**
 * **tmdb_discover**: Array of TMDB discover API parameters
-  * See https://developer.themoviedb.org/reference/discover-movie
+  * Movies: see https://developer.themoviedb.org/reference/discover-movie
+  * TV shows: see https://developer.themoviedb.org/reference/discover-tv
 * Plus common filter parameters
 
 **How to Get Company IDs and Genre IDs:**
@@ -242,7 +292,7 @@ tmdb_discover = ['with_companies=420&sort_by=release_date.desc']
 tmdb_discover = ['with_genres=16|10751&certification_country=US&certification.lte=PG']
 ```
 
-### 6. Plex Watchlist
+### 7. Plex Watchlist
 
 Import from a Plex user's watchlist.
 
@@ -279,7 +329,7 @@ plex_username = "username"
   - Plex mobile apps
   - Discover tab in Plex
 
-### 7. Jellyfin Watchlist
+### 8. Jellyfin Watchlist
 
 Import from a Jellyfin user's watchlist.
 
@@ -315,14 +365,14 @@ jellyfin_username = "username"
   - Jellyfin mobile apps
   - Third-party clients that support favorites
 
-### 8. Series Config File
+### 9. Series Config File
 
 Define custom TV series lists in TOML files.
 
 **Type:** `seriesconfig`
 
 **Parameters:**
-* **series_config_file**: Path to TOML file (relative to executable or absolute path)
+* **manual_config_file**: Path to TOML file (relative to executable or absolute path)
 
 **Example:**
 ```toml
@@ -330,7 +380,7 @@ Define custom TV series lists in TOML files.
 name = "Custom_Series"
 type = "seriesconfig"
 enabled = true
-series_config_file = "series.toml"
+manual_config_file = "series.toml"
 ```
 
 **Series Config File Format:**
@@ -349,7 +399,7 @@ alternate_name = []
 disallowed_name = []
 ```
 
-### 9. Movie Scraper
+### 10. Movie Scraper
 
 Scrape movies from websites using custom scrapers.
 
@@ -406,7 +456,7 @@ min_votes = 100
 - `api_url`: API endpoint URL (csrfapi)
 - `json_path_*`: JSON path expressions for data extraction (csrfapi)
 
-### 10. Newznab RSS Feed
+### 11. Newznab RSS Feed
 
 Monitor Newznab/Torznab RSS feeds for new releases.
 
@@ -454,6 +504,167 @@ template_path = "movies"
 template_regex = "english_only"
 categories_indexer = "2000"
 category_dowloader = "Movies"
+```
+
+### 12. Audiobook Config File
+
+Define audiobooks to track in a TOML file.
+
+**Type:** `audiobookconfig`
+
+**Parameters:**
+* **manual_config_file**: Path to TOML file containing audiobook definitions
+
+**Example:**
+```toml
+[[lists]]
+name = "My_Audiobooks"
+type = "audiobookconfig"
+enabled = true
+manual_config_file = "audiobooks.toml"
+```
+
+**Audiobook Config File Format:**
+```toml
+[[audiobook]]
+name = "The Hitchhiker's Guide to the Galaxy"
+# Additional fields follow the same structure as series config
+```
+
+### 13. Book Config File
+
+Define ebooks/books to track in a TOML file.
+
+**Type:** `bookconfig`
+
+**Parameters:**
+* **manual_config_file**: Path to TOML file containing book definitions
+
+**Example:**
+```toml
+[[lists]]
+name = "My_Books"
+type = "bookconfig"
+enabled = true
+manual_config_file = "books.toml"
+```
+
+### 14. Music Config File
+
+Define music albums or artists to track in a TOML file.
+
+**Type:** `musicconfig`
+
+**Parameters:**
+* **manual_config_file**: Path to TOML file containing music/album definitions
+
+**Example:**
+```toml
+[[lists]]
+name = "My_Music"
+type = "musicconfig"
+enabled = true
+manual_config_file = "music.toml"
+```
+
+### 15. Music Charts
+
+Scrape music album charts from supported websites using XPath.
+
+**Type:** `musiccharts`
+
+**Supported sites (set `url` accordingly):**
+* https://www.offiziellecharts.de/charts/album (German official charts)
+* https://www.officialcharts.com/charts/albums-chart/ (UK official charts — any chart slug works)
+
+**Parameters:**
+* **url**: Full chart URL, optionally including a date path segment
+* **chart_entry_node_xpath**: XPath to select each chart entry element on the page
+* **chart_title_xpath**: XPath relative to entry node for album title
+* **chart_artist_xpath**: XPath relative to entry node for artist name (optional)
+* **chart_title_attribute**: HTML attribute to extract title from instead of inner text (optional)
+* **chart_artist_attribute**: HTML attribute to extract artist from instead of inner text (optional)
+* **chart_default_artist**: Fallback artist when XPath returns empty (e.g., `"Various Artists"` for compilation charts)
+* **chart_date_url_pattern**: URL template with `{date}` placeholder for date-specific chart imports (optional)
+* **chart_date_format**: How to format `{date}` — `"timestamp_ms"` (default, Unix milliseconds), `"timestamp"` (Unix seconds), or a Go time layout like `"20060102"` for YYYYMMDD
+
+**Example (Offizielle Deutsche Charts):**
+```toml
+[[lists]]
+name = "DE_Album_Charts"
+type = "musiccharts"
+enabled = true
+url = "https://www.offiziellecharts.de/charts/album"
+chart_entry_node_xpath = "//div[contains(@class,'chart-element')]"
+chart_title_xpath = ".//span[@class='title']"
+chart_artist_xpath = ".//span[@class='artist']"
+chart_default_artist = "Various Artists"
+chart_date_url_pattern = "https://www.offiziellecharts.de/charts/album/for-date-{date}"
+chart_date_format = "timestamp_ms"
+limit = "40"
+```
+
+**Example (UK Official Charts):**
+```toml
+[[lists]]
+name = "UK_Album_Charts"
+type = "musiccharts"
+enabled = true
+url = "https://www.officialcharts.com/charts/albums-chart/"
+chart_entry_node_xpath = "//li[contains(@class,'chart-item')]"
+chart_title_xpath = ".//div[contains(@class,'title')]"
+chart_artist_xpath = ".//div[contains(@class,'artist')]"
+chart_date_url_pattern = "https://www.officialcharts.com/charts/albums-chart/{date}/7502/"
+chart_date_format = "20060102"
+limit = "40"
+```
+
+### 16. Last.fm Top Artists
+
+Import the Last.fm global top-artists chart. Each artist is looked up in MusicBrainz and their albums are added to your library.
+
+**Type:** `lastfmtopartists`
+
+**Requirements:**
+* `lastfm_apikey` must be set in general configuration
+
+**Parameters:**
+* **limit**: Number of top artists to fetch (default: `100`, max: `1000`)
+
+**Example:**
+```toml
+[[lists]]
+name = "LastFM_Top_Artists"
+type = "lastfmtopartists"
+enabled = true
+limit = "50"
+```
+
+### 17. Book Bestsellers
+
+Scrape book bestseller lists from supported websites using XPath.
+
+**Type:** `bookbestsellers`
+
+**Supported sites (set `url` accordingly):**
+* https://www.thalia.de/buch/aktuelles/buch-bestseller
+* https://www.bestsellerliste.de/spiegel-bestseller-hardcover-belletristik/
+* https://www.bestsellerliste.de/spiegel-bestseller-paperback-belletristik/
+* https://www.bestsellerliste.de/spiegel-bestseller-taschenbuecher-belletristik/
+
+**Parameters:** Same XPath parameters as `musiccharts` — `chart_entry_node_xpath`, `chart_title_xpath`, `chart_artist_xpath`, `chart_title_attribute`, `chart_artist_attribute`, `chart_default_artist`
+
+**Example:**
+```toml
+[[lists]]
+name = "Spiegel_Bestseller"
+type = "bookbestsellers"
+enabled = true
+url = "https://www.bestsellerliste.de/spiegel-bestseller-hardcover-belletristik/"
+chart_entry_node_xpath = "//div[contains(@class,'list-entry')]"
+chart_title_xpath = ".//span[@class='title']"
+chart_artist_xpath = ".//span[@class='author']"
+limit = "20"
 ```
 
 ## Remove From List Feature

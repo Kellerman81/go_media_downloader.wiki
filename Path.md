@@ -26,6 +26,18 @@ Control which file types are processed and renamed.
   * Example: `['.idx', '.sub', '.srt', '.nfo']`
 * **allowed_other_extensions_no_rename**: Supplementary files to copy without renaming
 
+### Audio Extensions (Music / Audiobooks)
+
+* **allowed_audio_extensions**: Audio file extensions treated as main media files
+  * Example: `['.mp3', '.flac', '.m4a', '.m4b', '.ogg', '.opus', '.wav', '.aac']`
+* **allowed_audio_extensions_no_rename**: Audio files to copy but keep original names
+
+### Book Extensions (Ebooks)
+
+* **allowed_book_extensions**: Ebook file extensions treated as main media files
+  * Example: `['.epub', '.pdf', '.mobi', '.azw', '.azw3', '.fb2', '.djvu']`
+* **allowed_book_extensions_no_rename**: Book files to copy but keep original names
+
 ## File Filtering
 
 ### Blocked Patterns
@@ -97,6 +109,10 @@ Manage how quality upgrades are handled.
 * **upgrade**: Enable automatic quality upgrades (`true`/`false`)
   * When `true`, old files are removed when higher quality is imported
   * When `false`, keeps all versions
+* **replace_lower**: Automatically replace existing files with higher quality versions (`true`/`false`)
+  * When `true`, better quality releases replace lower quality existing files based on the quality profile
+  * When `false`, duplicate files are kept or rejected based on other settings
+  * Default: `false`
 * **upgrade_scan_interval**: Days between upgrade searches per media item
   * Prevents excessive searching
   * `0` = check every time
@@ -133,12 +149,6 @@ Move replaced files to archive instead of deleting.
 * **set_chmod_folder**: Directory permissions in octal format (default: `0777`)
   * Example: `0755` for rwxr-xr-x
 
-## Naming Template
-
-* **naming**: File/folder naming template using Go template syntax
-  * Configured in media group, not in path template
-  * See Groups documentation for template variables
-
 ## Example Configurations
 
 ### Basic Movie Path
@@ -151,6 +161,10 @@ allowed_video_extensions = ['.mkv', '.mp4', '.avi', '.m4v']
 allowed_other_extensions = ['.srt', '.sub', '.idx']
 allowed_video_extensions_no_rename = []
 allowed_other_extensions_no_rename = []
+allowed_audio_extensions = []
+allowed_audio_extensions_no_rename = []
+allowed_book_extensions = []
+allowed_book_extensions_no_rename = []
 blocked = ["!old", "@Recycle", ".@__thumb", "sample"]
 disallowed = ['codec.exe', 'setup.exe', '/codec/', 'password', 'cd1', 'cd2']
 delete_disallowed = false
@@ -160,6 +174,7 @@ min_size = 500            # 500 MB minimum for searches
 max_size = 15000          # 15 GB maximum for searches
 min_video_size = 500      # 500 MB minimum for organization
 upgrade = true
+replace_lower = false
 cleanup_size_mb = 100
 allowed_languages = ['eng', 'en', 'English', '']
 check_runtime = true
@@ -267,6 +282,76 @@ missing_scan_interval = 7
 missing_scan_release_date_pre = 14
 move_replaced = true
 move_replaced_target_path = "/media/movies_4k_archive"
+use_presort = false
+presort_folder_path = ""
+```
+
+### Music / Audiobook Path
+
+```toml
+[[paths]]
+name = "music"
+path = "/media/music"
+allowed_video_extensions = []
+allowed_other_extensions = []
+allowed_audio_extensions = ['.mp3', '.flac', '.m4a', '.m4b', '.ogg', '.opus']
+allowed_audio_extensions_no_rename = []
+allowed_book_extensions = []
+allowed_book_extensions_no_rename = []
+blocked = ["sample", "@Recycle"]
+disallowed = []
+delete_disallowed = false
+delete_wrong_language = false
+delete_wrong_runtime = false
+min_size = 0
+max_size = 0
+min_video_size = 0
+upgrade = true
+replace_lower = false
+cleanup_size_mb = 0
+allowed_languages = []
+check_runtime = false
+max_runtime_difference = 0
+upgrade_scan_interval = 0
+missing_scan_interval = 1
+missing_scan_release_date_pre = 0
+move_replaced = false
+move_replaced_target_path = ""
+use_presort = false
+presort_folder_path = ""
+```
+
+### Ebook Path
+
+```toml
+[[paths]]
+name = "ebooks"
+path = "/media/books"
+allowed_video_extensions = []
+allowed_other_extensions = []
+allowed_audio_extensions = []
+allowed_audio_extensions_no_rename = []
+allowed_book_extensions = ['.epub', '.pdf', '.mobi', '.azw3']
+allowed_book_extensions_no_rename = []
+blocked = ["sample", "@Recycle"]
+disallowed = []
+delete_disallowed = false
+delete_wrong_language = false
+delete_wrong_runtime = false
+min_size = 0
+max_size = 0
+min_video_size = 0
+upgrade = false
+replace_lower = false
+cleanup_size_mb = 0
+allowed_languages = []
+check_runtime = false
+max_runtime_difference = 0
+upgrade_scan_interval = 0
+missing_scan_interval = 1
+missing_scan_release_date_pre = 0
+move_replaced = false
+move_replaced_target_path = ""
 use_presort = false
 presort_folder_path = ""
 ```

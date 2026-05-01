@@ -55,6 +55,11 @@ All media groups require these core parameters:
   * Example: `20`, `50`, `100`
   * Default: `20`
 
+* **audible_region**: Audible marketplace region for audiobook metadata lookups
+  * Valid values: `us`, `uk`, `ca`, `au`, `de`, `fr`, `it`, `es`, `in`, `jp`
+  * Default: `us`
+  * Only relevant for audiobook media types
+
 ## Media Storage Paths (data)
 
 Define where organized media files are stored. At least one data path is required.
@@ -78,12 +83,106 @@ Define where organized media files are stored. At least one data path is require
   * Requires archive tools configured in general settings
   * Default: `false`
 
+* **write_rename_log**: Write a `_rename_log.txt` into the target folder after organization (`true`/`false`)
+  * Logs original and new filenames for all moved files (media, subtitles, NFOs, etc.)
+  * Default: `false`
+
+### Audio/Music/Audiobook Options (data)
+
+* **embed_art**: Download and embed cover art into audio file tags during organization (`true`/`false`)
+  * Fetches cover URL stored in the database and embeds it into MP3 (ID3v2 APIC), FLAC (picture block), or OGG files
+  * Default: `false`
+
+* **embed_lyrics**: Fetch and embed plain-text lyrics into audio file tags during organization (`true`/`false`)
+  * Sources tried in order: LyricsOVH → LRCLIB (both free, no API key required)
+  * Written to `USLT` frame (MP3) or `LYRICS` Vorbis comment (FLAC/OGG)
+  * Lyrics are not stored in the database — re-fetched on each re-tag
+  * Default: `false`
+
+* **skip_series_track_match**: Disable chapter/track count matching for audiobooks that belong to a series (`true`/`false`)
+  * Useful for series (e.g., Die drei Fragezeichen) where download file count differs from Audible chapter count
+  * Default: `false`
+
+* **allow_alternative_releases**: Search MusicBrainz for alternative releases when the DB edition does not match local files (`true`/`false`)
+  * If no files are attached to the existing release it is replaced; otherwise a new release is added
+  * Requires `add_found_list` to specify which list to add new releases to
+  * Default: `false`
+
+* **allowed_release_types**: Filter which MusicBrainz release types are added during artist/series discovery
+  * If empty, all release types are allowed
+  * Common values: `Album`, `Single`, `EP`, `Compilation`, `Broadcast`, `Other`
+  * Example: `["Album", "Compilation"]`
+
+* **mb_media_formats**: Restrict discovery to releases where all discs match these MusicBrainz medium format names
+  * Empty list accepts all formats
+  * Common values: `"CD"`, `"Vinyl"`, `"Digital Media"`, `"Cassette"`, `"Blu-ray"`
+  * Example: `["CD"]` — only discover CD releases
+
+* **allow_all_formats_when_structuring**: Skip the `mb_media_formats` filter when structuring already-downloaded files (`true`/`false`)
+  * Allows Vinyl, Cassette, and other non-standard formats to be matched and imported during structuring
+  * Default: `false`
+
+* **discover_series_albums**: Discover and add other albums in the same MusicBrainz release group when a Various Artists album is imported (`true`/`false`)
+  * Default: `false`
+
+### Track Matching Tolerances (data)
+
+These settings control how strictly audio track runtimes must match during import matching.
+
+* **per_track_tolerance_seconds**: Runtime diff in seconds that receives no length penalty (default: `0` = beets defaults of 10 s grace / 30 s max)
+  * When `per_track_tolerance_seconds_max` is also set: diffs between the two values get a graduated penalty; diffs above max are hard-rejected
+  * When `per_track_tolerance_seconds_max` is `0`: acts as a hard cutoff
+
+* **per_track_tolerance_seconds_max**: Hard runtime cutoff per track in seconds — pairs above this are excluded from matching (default: `0`)
+  * Only effective when `per_track_tolerance_seconds` > 0
+
+* **max_total_difference_seconds**: Maximum total runtime difference in seconds allowed during import matching (default: `0` = per-track tolerance × track count)
+
+* **allow_missing_tracks**: Allow the local track count to be fewer than expected from the database (`true`/`false`)
+  * Default: `false` (exact track count required)
+
+* **exceed_tolerance_if_total_match**: When per-track runtime matching fails, only fall back to standard sort if the total runtime is within tolerance (`true`/`false`)
+  * Default: `false` (always falls back to standard sort)
+
+### Track Distance Weights (data)
+
+These weights control how the importer scores candidate tracks when matching a local file against a MusicBrainz release. Each factor produces a **distance value between 0.0 (perfect match) and 1.0 (completely different)**, and the weight determines how much that factor counts toward the final score.
+
+**String distance** (used for titles and artists) measures how many characters need to be added, removed, or changed to turn one string into another, normalised to a 0–1 scale. "Dark Knight" vs "The Dark Knight" is a small distance; "Dark Knight" vs "Bohemian Rhapsody" is a large distance.
+
+The final match score is a weighted average across all factors. A candidate with a lower total score is a better match. The weight values are relative to each other — what matters is their ratio, not their absolute size.
+
+**Practical effect of raising or lowering a weight:**
+
+| Weight | Higher value | Lower value |
+|---|---|---|
+| `track_title_weight` | Title similarity matters more — tracks with different titles are penalised harder | Title differences are forgiven more easily |
+| `track_index_weight` | Track number / position matters more — a track at position 3 that the DB expects at position 5 is penalised harder | Track order matters less (useful for compilations with inconsistent numbering) |
+| `track_length_weight` | Runtime match matters more — tracks with different durations are penalised harder | Runtime differences are forgiven more easily (useful when rips vary in silence or fade) |
+| `track_artist_weight` | Artist match on VA albums matters more — wrong track artist is penalised harder | Artist differences forgiven (useful for VA albums with inconsistent tagging) |
+| `track_id_weight` | When a MusicBrainz recording ID matches exactly, the track gets a large bonus pulling total score down | Exact ID matches carry less weight; other factors dominate |
+
+**Common adjustments:**
+- Audiobooks: raise `track_index_weight` (chapter order is reliable) and lower `track_title_weight` (chapter titles often vary between sources)
+- Music compilations: lower `track_index_weight` if track order differs between editions
+- Raise `track_id_weight` to strongly prefer candidates where the exact MusicBrainz recording is confirmed
+- Set any weight to `0` to use the built-in default for that factor
+
+Override the default distance weights used when matching tracks. `0` = use built-in default.
+
+* **track_title_weight**: Weight for track title string distance (default: `3.0` music / `1.0` audiobook)
+* **track_index_weight**: Weight for track number equality (default: `1.0` music / `3.0` audiobook)
+* **track_length_weight**: Weight for track runtime distance (default: `2.0` music / `3.0` audiobook)
+* **track_artist_weight**: Weight for track artist distance — Various Artists albums only (default: `2.0`)
+* **track_id_weight**: Weight for MusicBrainz recording ID match (default: `5.0`)
+
 **Example:**
 ```toml
 [[media.movies.data]]
 template_path = "movies_hd"
 add_found = false
 enable_unpacking = false
+write_rename_log = false
 ```
 
 ## Import Paths (data_import)
@@ -371,6 +470,7 @@ metadata_title_languages = ["US", "UK"]
 structure = true
 search_missing_incremental = 20
 search_upgrade_incremental = 20
+audible_region = "us"
 
   [[media.movies.data]]
   template_path = "en movies"
