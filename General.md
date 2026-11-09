@@ -295,6 +295,61 @@ Disable SSL/TLS certificate verification per API (insecure — only use for trus
   * Linux: `apt-get install libchromaprint-utils` / `dnf install chromaprint`
   * Windows/macOS: Download from https://acoustid.org/chromaprint
 
+### Spoken Language Detection (Whisper)
+
+Some releases have audio tracks without a language tag (common with older AVI rips), so `allowed_languages` can't tell what language they are. With a Whisper speech-recognition service, the organizer can listen to such tracks and identify the language. It's optional and only used by paths with [`detect_audio_language`](Path#audio-language-filtering) enabled.
+
+* **whisper_url**: Base URL of the Whisper ASR webservice, e.g. `"http://192.168.1.10:9000"` (default: empty = off)
+  * Needs `ffmpeg` (in the Docker image already; otherwise next to ffprobe in `ffprobe_path` or in PATH)
+
+#### Recommended container and model
+
+| | |
+|---|---|
+| Image | `onerahmet/openai-whisper-asr-webservice:latest` ([project](https://github.com/ahmetoner/whisper-asr-webservice)) |
+| Engine | `ASR_ENGINE=faster_whisper` |
+| Model | `ASR_MODEL=small` (multilingual, ~460 MB download on first start) |
+| Port | `9000` |
+| Hardware | CPU is enough: about 1 second per clip |
+
+Docker Compose:
+
+```yaml
+services:
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    container_name: whisper
+    environment:
+      - ASR_ENGINE=faster_whisper
+      - ASR_MODEL=small
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./whisper-cache:/root/.cache   # keeps the downloaded model across restarts
+    restart: unless-stopped
+```
+
+On Unraid, add the same image as a container with the two environment variables, port 9000 and a path such as `/mnt/user/appdata/whisper` mapped to `/root/.cache`.
+
+Notes:
+* The image is about 5 GB; the model is downloaded on first start (the service answers once the log shows `Application startup complete`).
+* `small` is the recommended trade-off. `base` is faster but less sure on short or noisy clips; `medium` and `large-v3` are more accurate but several times slower on CPU and not needed for telling languages apart.
+* With an NVIDIA GPU, the `:latest-gpu` image can be used instead; it isn't needed for this.
+* Don't use the `.en` models (e.g. `small.en`): they only know English and can't detect languages.
+
+#### How it works
+
+For every audio track without a language tag (or tagged `und`):
+
+1. `ffmpeg` cuts three 30-second clips at 25 %, 50 % and 70 % of the runtime. Openings and end credits are avoided because they are often music only.
+2. Each clip is sent to the service, which returns the language and a confidence.
+3. Clips below a confidence of 0.7 are ignored (music or credits typically score below 0.5). At least two of the remaining clips must agree.
+4. The track is then treated as tagged with that language (e.g. `ger`). For the `allowed_languages` check, every common name of the language counts (`de`, `ger`, `deu`, `German`, `Deutsch`), so it matches however the list is written.
+
+Tracks that already carry a language tag are never sent to the service. If the service is unreachable, a warning is logged and the file is checked with its tags as before.
+
+In testing on real library files (English and German, tagged and untagged, including a file with a German and an English track), all tracks were identified correctly, with a typical confidence of 0.85-0.99.
+
 ### Archive Extraction
 
 * **unrar_path**: Path to unrar executable (leave empty to use system PATH)

@@ -101,6 +101,10 @@ Control which audio languages are acceptable.
   * Include empty string `''` for files without language metadata
   * Uses ffprobe to detect audio tracks
 * **delete_wrong_language**: Delete files without allowed audio languages (`true`/`false`)
+* **detect_audio_language**: Identify audio tracks without a language tag (or tagged `und`) by listening, before the `allowed_languages` check (`true`/`false`, default `false`)
+  * Needs `whisper_url` in `[general]` - see [Spoken Language Detection](General#spoken-language-detection-whisper) for the container and model to use
+  * Only runs when `delete_wrong_language` is enabled and `allowed_languages` is set
+  * With it enabled, `''` and `und` in `allowed_languages` only let a file through when its language really can't be determined; an untagged English track in a German-only path is rejected
 
 ## Quality Upgrade Control
 
