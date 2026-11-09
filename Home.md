@@ -4,7 +4,7 @@ Welcome to the go_media_downloader wiki!
 
 **New users:** Start with the **[Installation Guide](https://github.com/Kellerman81/go_media_downloader/wiki/Install)** for step-by-step setup instructions for Windows, Linux, or Docker.
 
-Before the first run you have to define your configuration (config.toml) - this wiki will help with that.
+The easiest start is the **Setup Wizard** of the web interface (`http://server:9090/api/admin`, user `admin`, password = `webapikey`), which creates media groups, paths, an indexer, a download client and lists. Everything can also be configured in `config.toml` - this wiki describes all settings.
 
 ## Configuration Steps
 
@@ -16,7 +16,7 @@ You can configure these in any order:
 
 3. **[Paths](https://github.com/Kellerman81/go_media_downloader/wiki/Path)** - Configure download destinations and media storage locations
 
-4. **[Lists](https://github.com/Kellerman81/go_media_downloader/wiki/Lists)** - Set up list sources (IMDB, Trakt, Plex, Jellyfin, custom scrapers)
+4. **[Lists](https://github.com/Kellerman81/go_media_downloader/wiki/Lists)** - Set up list sources (IMDB, Trakt, TMDB, Plex, Jellyfin, Rotten Tomatoes, Letterboxd, IRC, custom scrapers)
 
 5. **[Qualities](https://github.com/Kellerman81/go_media_downloader/wiki/Qualities)** - Define quality profiles (resolution, codecs, audio formats)
 
@@ -24,17 +24,17 @@ You can configure these in any order:
 
 7. **[Regex](https://github.com/Kellerman81/go_media_downloader/wiki/Regex)** - Set up custom regex patterns for filtering releases
 
-8. **[Downloader](https://github.com/Kellerman81/go_media_downloader/wiki/Downloader)** - Configure download clients (SABnzbd, qBittorrent, etc.)
+8. **[Downloader](https://github.com/Kellerman81/go_media_downloader/wiki/Downloader)** - Configure download clients (14 Usenet/torrent clients plus file download) and download state tracking
 
 9. **[Scheduler](https://github.com/Kellerman81/go_media_downloader/wiki/Scheduler)** - Set up automated task schedules (searches, RSS, scanning)
 
-10. **[Notification](https://github.com/Kellerman81/go_media_downloader/wiki/Notification)** - Configure notifications (Pushover, Gotify, Apprise, etc.)
+10. **[Notification](https://github.com/Kellerman81/go_media_downloader/wiki/Notification)** - Configure notifications (19 services plus running a program) and notification events
 
 11. **[API](https://github.com/Kellerman81/go_media_downloader/wiki/API)** - API endpoints and usage documentation
 
 ## Web Interface
 
-12. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Web interface features and tools (cron generator, naming tester, quality reorder, database management)
+12. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Setup wizard, adding and finding media, statistics, testing tools and database management
 
 ## Configuration Management
 
@@ -54,4 +54,4 @@ http://server:port/api/quality/qualitytemplatename/groupname?apikey=your_api_key
 
 ## Web Interface
 
-Access the web interface at `http://server:port` (default port: 9090) using your configured API key for authentication.
+Open `http://server:port/api/admin` (default port: 9090) and log in as `admin` with your `webapikey` as password. See [Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web).

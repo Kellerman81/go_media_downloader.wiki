@@ -1,6 +1,6 @@
 # List Configuration
 
-Lists define sources for media you want to track and download. Multiple list sources are supported including IMDB, Trakt, Plex, Jellyfin, TMDB, music charts, book bestsellers, and custom configurations.
+Lists define sources for media you want to track and download. Multiple list sources are supported including IMDB, Trakt, Plex, Jellyfin, TMDB, Rotten Tomatoes, Letterboxd, IRC announce channels, music charts, book bestsellers, and custom configurations.
 
 ## General Parameters
 
@@ -148,6 +148,7 @@ Import from TMDB user-created lists.
 
 **Parameters:**
 * **tmdb_list**: Array of TMDB list IDs (e.g., `[123456, 789012]`)
+* **tmdb_pages**: Result pages to fetch per list (20 items each, default `1`; stops early at the last page)
 * **remove_from_list**: Auto-remove from TMDB list after import (optional)
 * Plus common filter parameters
 
@@ -226,6 +227,7 @@ Use TMDB's discover API with custom filters.
 
 **Parameters:**
 * **tmdb_discover**: Array of TMDB discover API parameters
+* **tmdb_pages**: Result pages to fetch per discover query (20 items each, default `1`)
   * Movies: see https://developer.themoviedb.org/reference/discover-movie
   * TV shows: see https://developer.themoviedb.org/reference/discover-tv
 * Plus common filter parameters
@@ -384,32 +386,85 @@ manual_config_file = "series.toml"
 ```
 
 **Series Config File Format:**
+
+Every entry is a `[[config]]` table (the same format is used by the audiobook, book and music files):
+
 ```toml
-[[serie]]
-name = "The Office"
-tvdb_id = 73244
-identifiedby = "ep"  # or "date"
-source = "tvdb"      # or "scraper", "none"
-target = ""
+[[config]]
+name = "Battlestar Galactica 2003"
+tvdb_id = 73545
+alternatename = ["Battlestar Galactica (2003)"]   # extra names for release matching
+disallowedname = []                               # names that must NOT match this series
+identifiedby = "ep"        # "ep" (S01E01) or "date" (daily shows)
+source = "tvdb"            # "tvdb", "scraper" or "none"
+target = ""                # optional own library path (must be a configured path)
 dont_upgrade = false
 dont_search = false
-search_specials = false
+search_specials = false    # also search season 0
 ignore_runtime = false
-alternate_name = []
-disallowed_name = []
+```
+
+Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/api/admin/seriesconfig`) edits these files.
+
+**Series from a website (`source = "scraper"`):**
+
+For series without TVDB data, episodes can be scraped from a website. Set `scraper_type` and the matching fields:
+
+* **scraper_type**: `htmlxpath`, `csrfapi`, `algolia` or `project1service`
+* **start_url**: First page (htmlxpath), CSRF cookie page (csrfapi), page with the Algolia credentials (algolia) or the page setting the instance token (project1service)
+* **site_url**: Base URL for relative links
+* **wait_seconds**: Seconds between requests (default `2`)
+* **date_format**: Go date layout of the dates; empty = ISO 8601
+* htmlxpath: **scene_node_xpath**, **title_xpath**, **url_xpath**, **date_xpath** (required), **actors_xpath**, **title_attribute**, **url_attribute**, **page_url_pattern** (`{page}` placeholder), **pagination_type** (`sequential`/`offset`), **page_increment**
+* csrfapi: **csrf_cookie_name**, **csrf_header_name**, **skip_csrf** (public APIs), **api_url_pattern** (`{page}`), **page_start_index** (`1`, or `-1` for 0-based), **pagination_type**, **page_increment**, **results_array_path**, **title_field**, **date_field**, **url_field** (required), **actors_field**, **actor_name_field**, **runtime_field**
+* algolia: **site_filter_name**, **serie_filter_name**, **network_filter_name**, **network_site_filter_name** (`network,site`)
+* project1service: **filter_collection_id**, **filter_brand_id** (takes priority over the collection)
+
+```toml
+[[config]]
+name = "Some Web Series"
+source = "scraper"
+scraper_type = "htmlxpath"
+start_url = "https://example.com/videos/"
+site_url = "https://example.com"
+scene_node_xpath = "//div[@class='video-thumb']"
+title_xpath = ".//span[@class='title']/a"
+url_xpath = ".//a"
+date_xpath = ".//span[@class='date']"
+page_url_pattern = "https://example.com/videos/{page}"
+date_format = "Jan 2, 2006"
 ```
 
 ### 10. Movie Scraper
 
-Scrape movies from websites using custom scrapers.
+Scrape movies from a website - either an HTML page read with XPath, or a JSON API protected by a CSRF token. Each item needs an IMDb ID or a title (+ year), which is matched to IMDb.
 
 **Type:** `moviescraper`
 
-**Parameters:**
-* **url**: Start URL for the scraper
-* **scraper_type**: Type of scraper (`htmlxpath`, `csrfapi`, `algolia`, `project1service`)
-* Plus scraper-specific configuration
+**Parameters (both scraper types):**
+* **movie_scraper_type**: `htmlxpath` (HTML pages) or `csrfapi` (CSRF-protected JSON API)
+* **movie_scraper_start_url**: First page (htmlxpath) or the page that sets the CSRF cookie (csrfapi)
+* **movie_scraper_site_url**: Base URL used to resolve relative links (optional)
+* **movie_date_format**: Go date layout for the date fields (e.g. `2006-01-02`); empty = ISO 8601
+* **movie_wait_seconds**: Seconds between requests (default `2`)
 * Plus common filter parameters
+
+**htmlxpath parameters:**
+* **movie_scene_node_xpath**: XPath selecting each movie container (required)
+* **movie_title_xpath**: Title, relative to the container (required)
+* **movie_year_xpath**, **movie_imdbid_xpath**, **movie_url_xpath**, **movie_rating_xpath**, **movie_genre_xpath**, **movie_release_date_xpath**: optional fields, relative to the container
+* **movie_title_attribute** / **movie_url_attribute**: read the value from an attribute instead of the text (URL default: `href`)
+* **movie_page_url_pattern**: URL with `{page}` placeholder for further pages
+* **movie_pagination_type**: `sequential` (1, 2, 3, ...) or `offset` (0, 12, 24, ...)
+* **movie_page_increment**: Offset step for `offset` pagination
+
+**csrfapi parameters:**
+* **movie_csrf_cookie_name**: Cookie holding the token (e.g. `XSRF-TOKEN`)
+* **movie_csrf_header_name**: Header the token is sent in (e.g. `X-XSRF-TOKEN`)
+* **movie_api_url_pattern**: API URL with `{page}` placeholder
+* **movie_page_start_index**: `1` for 1-based pages (default), `-1` for 0-based
+* **movie_results_array_path**: Dot path to the result array (e.g. `data.results`)
+* **movie_title_field** (required), **movie_year_field**, **movie_imdbid_field**, **movie_url_field**, **movie_rating_field**, **movie_genre_field**, **movie_release_date_field**: field names in each result
 
 **Example (HTML/XPath):**
 ```toml
@@ -417,12 +472,16 @@ Scrape movies from websites using custom scrapers.
 name = "Custom_Movie_Site"
 type = "moviescraper"
 enabled = true
-url = "https://example.com/movies"
-scraper_type = "htmlxpath"
-scene_node_xpath = "//div[@class='movie-item']"
-title_xpath = ".//h2[@class='title']"
-url_xpath = ".//a[@class='link']"
-limit = 50
+movie_scraper_type = "htmlxpath"
+movie_scraper_start_url = "https://example.com/movies/"
+movie_scraper_site_url = "https://example.com"
+movie_scene_node_xpath = "//div[@class='movie-item']"
+movie_title_xpath = ".//h2[@class='title']"
+movie_year_xpath = ".//span[@class='year']"
+movie_url_xpath = ".//a"
+movie_page_url_pattern = "https://example.com/movies/page/{page}"
+movie_pagination_type = "sequential"
+limit = "50"
 ```
 
 **Example (CSRF API):**
@@ -431,30 +490,17 @@ limit = 50
 name = "CSRF_Protected_Site"
 type = "moviescraper"
 enabled = true
-url = "https://example.com/api/movies"
-scraper_type = "csrfapi"
-csrf_url = "https://example.com/login"  # URL to get CSRF token
-csrf_token_xpath = "//input[@name='csrf_token']/@value"  # XPath to extract token
-api_url = "https://example.com/api/search"  # API endpoint
-csrf_header_name = "X-CSRF-Token"  # Header name for token
-json_path_items = "data.results"  # JSON path to movie array
-json_path_title = "title"  # JSON path to title field
-json_path_year = "release_year"  # JSON path to year field
-json_path_imdb = "imdb_id"  # JSON path to IMDB ID
-limit = 50
-min_votes = 100
+movie_scraper_type = "csrfapi"
+movie_scraper_start_url = "https://example.com/"
+movie_csrf_cookie_name = "XSRF-TOKEN"
+movie_csrf_header_name = "X-XSRF-TOKEN"
+movie_api_url_pattern = "https://example.com/api/movies?page={page}"
+movie_results_array_path = "data.results"
+movie_title_field = "title"
+movie_year_field = "release_year"
+movie_imdbid_field = "imdb_id"
+limit = "50"
 ```
-
-**Common Scraper Parameters:**
-- `scene_node_xpath`: XPath to each movie item container (htmlxpath)
-- `title_xpath`: XPath to title relative to scene node (htmlxpath)
-- `url_xpath`: XPath to detail URL (htmlxpath)
-- `year_xpath`: XPath to year (optional, htmlxpath)
-- `imdb_xpath`: XPath to IMDB ID (optional, htmlxpath)
-- `csrf_url`: URL to fetch CSRF token (csrfapi)
-- `csrf_token_xpath`: XPath to extract token from page (csrfapi)
-- `api_url`: API endpoint URL (csrfapi)
-- `json_path_*`: JSON path expressions for data extraction (csrfapi)
 
 ### 11. Newznab RSS Feed
 
@@ -497,13 +543,13 @@ template_scheduler = "Default"
 
 **Corresponding Quality Template:**
 ```toml
-[[quality.quality_indexer]]
-indexer = "RSS_Feed"  # Must match list name
+[[quality.indexers]]
+template_indexer = "RSS_Feed"  # Must match list name
 template_downloader = "qbittorrent"
-template_path = "movies"
+template_path_nzb = "movies"
 template_regex = "english_only"
 categories_indexer = "2000"
-category_dowloader = "Movies"
+category_downloader = "Movies"
 ```
 
 ### 12. Audiobook Config File
@@ -525,11 +571,25 @@ manual_config_file = "audiobooks.toml"
 ```
 
 **Audiobook Config File Format:**
+
+Monitor all audiobooks of an author, all books of a series, or single titles:
+
 ```toml
-[[audiobook]]
-name = "The Hitchhiker's Guide to the Galaxy"
-# Additional fields follow the same structure as series config
+[[config]]
+name = "Dan Brown"
+author_name = "Dan Brown"
+author_id = ""             # Audible or Goodreads author ID, optional
+
+[[config]]
+name = "Harry Potter"
+book_series_name = "Harry Potter"
+book_series_id = ""        # Audible/Goodreads series ID, optional
+
+[[config]]
+name = "The Hitchhiker's Guide to the Galaxy"   # a single title
 ```
+
+`dont_upgrade`, `dont_search` and `ignore_runtime` work as in the series file.
 
 ### 13. Book Config File
 
@@ -549,6 +609,8 @@ enabled = true
 manual_config_file = "books.toml"
 ```
 
+The file has the same `[[config]]` format as the audiobook file (`author_name`, `author_id`, `book_series_name`, `book_series_id` or a single title in `name`).
+
 ### 14. Music Config File
 
 Define music albums or artists to track in a TOML file.
@@ -565,6 +627,25 @@ name = "My_Music"
 type = "musicconfig"
 enabled = true
 manual_config_file = "music.toml"
+```
+
+**Music Config File Format:**
+
+Monitor all albums of an artist, a compilation series, or single albums:
+
+```toml
+[[config]]
+name = "Pink Floyd"
+artist_name = "Pink Floyd"
+artist_id = "83d91898-7763-47d7-b03b-b92132375c47"   # MusicBrainz artist ID, optional
+
+[[config]]
+name = "Bravo Hits"
+album_series_name = "Bravo Hits"
+album_series_id = "1350fce9-08ab-40ba-a7bb-ed3cfb869499"   # MusicBrainz series ID
+ignore_runtime = true
+mb_media_formats = ["CD", "Digital Media"]   # only releases whose discs all have these formats
+allow_all_formats_when_structuring = true     # ignore the format filter when organizing downloaded files
 ```
 
 ### 15. Music Charts
@@ -665,6 +746,77 @@ chart_entry_node_xpath = "//div[contains(@class,'list-entry')]"
 chart_title_xpath = ".//span[@class='title']"
 chart_artist_xpath = ".//span[@class='author']"
 limit = "20"
+```
+
+### 18. Rotten Tomatoes
+
+Import movies from a Rotten Tomatoes browse page or an editorial guide (e.g. "best horror movies"). Rotten Tomatoes has no IMDb IDs, so each entry is matched to IMDb by **title and year** - through your local movies, the local IMDb database and the configured metadata sources.
+
+**Type:** `rottentomatoes`
+
+**Parameters:**
+* **url**: Browse page (`https://www.rottentomatoes.com/browse/movies_in_theaters/...`) or editorial guide (`https://editorial.rottentomatoes.com/guide/...`)
+* **limit**: Maximum number of entries (optional)
+
+**Example:**
+```toml
+[[lists]]
+name = "RT_Certified_Fresh"
+type = "rottentomatoes"
+enabled = true
+url = "https://www.rottentomatoes.com/browse/movies_at_home/critics:certified_fresh"
+limit = "50"
+```
+
+### 19. Letterboxd
+
+Import movies from a Letterboxd watchlist or list. The IMDb ID is taken from the film's page link when it is there; otherwise the entry is matched by **title and year** like Rotten Tomatoes. Lists are read page by page (up to 50 pages, 2 seconds apart).
+
+**Type:** `letterboxd`
+
+**Parameters:**
+* **url**: Watchlist (`https://letterboxd.com/<user>/watchlist/`) or list (`https://letterboxd.com/<user>/list/<name>/`)
+* **limit**: Maximum number of entries (optional)
+
+**Example:**
+```toml
+[[lists]]
+name = "Letterboxd_Watchlist"
+type = "letterboxd"
+enabled = true
+url = "https://letterboxd.com/someuser/watchlist/"
+```
+
+### 20. IRC Announce Channel
+
+Watch the announce channel of a tracker on IRC and add the announced titles. The connection stays open in the background; every scheduled feed run takes the announcements collected since the previous run.
+
+**Type:** `irc`
+
+**Parameters:**
+* **irc_server**: `host:port`, e.g. `irc.tracker.org:6697`
+* **irc_use_tls**: Connect with TLS (use the TLS port, commonly 6697)
+* **irc_nick**: Nickname (some trackers require your account name)
+* **irc_nickserv_password**: Sends `IDENTIFY <password>` to NickServ when set
+* **irc_invite_command**: Raw command sent after login to get invited, e.g. `PRIVMSG Inviter :!invite myuser mykey`
+* **irc_channels**: Channels to join, e.g. `["#announce"]`
+* **irc_announce_nicks**: Only parse messages from these nicks (e.g. the announce bot); empty = everyone
+* **irc_announce_regex**: Go regex with named groups applied to each line. Groups by media type: movies `imdb`; series `title`, `tvdb`; music `title`, `artist`; books/audiobooks `title`, `author`; `year` is optional for all
+* **irc_read_seconds**: How long the first run after connecting waits for announcements (default 30)
+
+**Example:**
+```toml
+[[lists]]
+name = "Tracker_Announce"
+type = "irc"
+enabled = true
+irc_server = "irc.tracker.org:6697"
+irc_use_tls = true
+irc_nick = "myuser"
+irc_nickserv_password = "secret"
+irc_channels = ["#announce"]
+irc_announce_nicks = ["AnnounceBot"]
+irc_announce_regex = 'New: (?P<title>.+?) \[(?P<year>\d{4})\].*imdb\.com/title/(?P<imdb>tt\d+)'
 ```
 
 ## Remove From List Feature

@@ -69,6 +69,13 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
   * Updates all series metadata
   * Recommended: `"7d"`
 
+* **interval_feeds_refresh_books** / **interval_feeds_refresh_audiobooks** / **interval_feeds_refresh_music** (and `cron_*`): Metadata refresh of the 100 least recently updated books, audiobooks or albums
+  * Runs for every media group of that type; read from the `Default` scheduler
+  * Recommended: `"1d"`
+
+* **interval_feeds_refresh_books_full** / **interval_feeds_refresh_audiobooks_full** / **interval_feeds_refresh_music_full** (and `cron_*`): Full metadata rebuild of all books, audiobooks or albums
+  * Recommended: `"7d"`
+
 ### Indexer Searches
 
 **Missing Content:**
@@ -116,7 +123,24 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
   * Checks indexer RSS feeds for new releases
   * Recommended: `"15m"` or `"0 */15 * * * *"`
 
-**Note**: Movies have an additional RSS season-based search not listed here but available in the code.
+* **interval_indexer_rss_seasons** / **cron_indexer_rss_seasons**: RSS search for series season packs
+  * Recommended: `"12h"`
+
+* **interval_indexer_rss_seasons_all** / **cron_indexer_rss_seasons_all**: Season pack search over all seasons
+  * Resource intensive - recommended: `"7d"`
+
+* **interval_indexer_rss_artists** / **cron_indexer_rss_artists**: Search missing albums by artist (one search finds several albums)
+* **interval_indexer_rss_artists_upgrade** / **cron_indexer_rss_artists_upgrade**: Search album upgrades by artist
+* **interval_indexer_rss_authors** / **cron_indexer_rss_authors**: Search missing books/audiobooks by author
+* **interval_indexer_rss_authors_upgrade** / **cron_indexer_rss_authors_upgrade**: Search book/audiobook upgrades by author
+  * Recommended: `"12h"` for missing, `"24h"` for upgrades
+
+### Download Tracking
+
+* **interval_download_check** / **cron_download_check**: Check the state of the downloads sent to download clients
+  * Asks every client with open downloads for state and progress, marks failed downloads and makes their items searchable again (see [Download state tracking](Downloader#download-state-tracking))
+  * Empty (with an empty cron) uses the default of `"2m"`
+  * Not recorded in the job history
 
 ### File Scanning
 
@@ -131,6 +155,9 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
 * **interval_scan_data_import** / **cron_scan_data_import**: Scan import folders for new files
   * Processes download/import directories
   * Recommended: `"15m"` or `"0 */15 * * * *"`
+
+* **interval_scan_data_flags** / **cron_scan_data_flags**: Process files flagged for reprocessing, upgrading or fixing
+  * Recommended: `"6h"` to `"12h"`
 
 ### System Maintenance
 

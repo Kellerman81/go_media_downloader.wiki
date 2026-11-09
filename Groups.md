@@ -176,6 +176,11 @@ Override the default distance weights used when matching tracks. `0` = use built
 * **track_artist_weight**: Weight for track artist distance — Various Artists albums only (default: `2.0`)
 * **track_id_weight**: Weight for MusicBrainz recording ID match (default: `5.0`)
 
+### Album Match Thresholds (data and data_import)
+
+* **strong_rec_thresh**: Album candidates with a weighted distance below this value count as a strong match and are accepted automatically (default `0.04`; `0` = default)
+* **medium_rec_thresh**: Album candidates with a distance above this value are rejected before track matching (default `0.30`; `0` = default). Raise to be more permissive, lower to be stricter
+
 **Example:**
 ```toml
 [[media.movies.data]]
@@ -198,11 +203,20 @@ Define where to scan for existing media files to import and organize.
 * **enable_unpacking**: Auto-unpack archives during import (`true`/`false`)
   * Default: `false`
 
+* **move_unprocessed**: Folder for imports that could not be organized (optional)
+  * Unprocessable folders are moved to `<move_unprocessed>/<reason>/<original folder>/`
+  * Reasons: `no_match`, `small_file`, `no_list`, `unwanted_title`, `wrong_runtime`, `wrong_language`, `lower_quality`, `organize_failed`, `naming_failed`
+  * `lower_quality`: the library already has the item in equal or better quality
+  * The download history of the release is set to `rejected` with the reason, and - except for `lower_quality` - the item is searched again (see [Download state tracking](Downloader#download-state-tracking))
+  * The web interface's **Match Tester** can test and organize the folders in these reason folders
+  * Empty: folders stay where they are
+
 **Example:**
 ```toml
 [[media.movies.data_import]]
 template_path = "movies_import"
 enable_unpacking = true
+move_unprocessed = "/downloads/unprocessed"
 ```
 
 ## External Lists (lists)
@@ -264,32 +278,28 @@ replace_template_lists = ["EN Watchlist"]
 
 ## Notifications (notification)
 
-Configure notifications for specific media events.
+Configure which notifications are sent for which events of this media group. The services themselves are defined in [Notification](Notification).
 
 **Parameters:**
 
-* **template_notification**: Notification service template name
-  * Must match the `name` field of a notification configuration
-  * Example: `'pushover'`, `'discord'`, `'csv_log'`
+* **template_notification**: Name of a `[[notification]]` entry
+  * Example: `'pushover'`, `'telegram'`, `'csv_log'`
 
-* **event**: Event type triggering this notification
-  * Supported events:
-    * `'added_download'` - Media successfully downloaded and added to library
-    * `'added_data'` - Media manually added or imported without replacing existing
-    * `'upgraded_data'` - Media added that replaces/upgrades existing files
-  * Example: `'added_data'`
+* **event**: Event that triggers this notification
+  * `'added_download'` - a release was sent to a download client
+  * `'added_data'` - a file was organized into the library without replacing anything
+  * `'upgraded_data'` - an organized file replaced older files
+  * `'added_to_list'` - an entry was added to one of this group's lists (list import, `add_found`, manual add)
+  * `'added_to_db'` - a new movie/series/book/audiobook/album was added to the database
 
-* **title**: Notification title/subject (supports template variables)
-  * See "Notification Templates" section below
+* **title**: Title/subject (Go template, see "Notification Templates" below)
   * Example: `'New Movie added in {{.Configuration}}'`
 
-* **message**: Notification message body (supports template variables)
-  * See "Notification Templates" section below
-  * Example: `'{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}'`
+* **message**: Message body (Go template)
+  * Example: `'{{.Title}} - moved from {{.SourcePath}} to {{.Targetpath}}'`
 
-* **replaced_prefix**: Text prefix for replaced file notifications
-  * Optional text shown before replaced file names
-  * Example: `'Upgraded from: '`, `'[REPLACED] '`
+* **replaced_prefix**: Text put before each replaced file in `.Replaced`
+  * Example: `'Upgraded from: '`
 
 **Example:**
 ```toml
@@ -297,12 +307,12 @@ Configure notifications for specific media events.
 template_notification = "pushover"
 event = "added_data"
 title = "New Movie added in {{.Configuration}}"
-message = "{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced}} Replaced: {{range .Replaced}}{{.}},{{end}}{{end}}"
+message = "{{.Title}} - moved from {{.SourcePath}} to {{.Targetpath}}{{if .Replaced}} Replaced: {{range .Replaced}}{{.}},{{end}}{{end}}"
 
 [[media.movies.notification]]
 template_notification = "csv_log"
 event = "added_data"
-message = "{{.InputNotifier.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.InputNotifier.SourcePath}};{{.InputNotifier.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
+message = "{{.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.SourcePath}};{{.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
 ```
 
 ## Naming Templates
@@ -392,37 +402,48 @@ naming = "{{.Dbserie.Seriename}}/Season {{printf \"%02s\" .DbserieEpisode.Season
 
 ## Notification Templates
 
-Notification messages support different template variables depending on the event type.
+`title` and `message` are Go templates. The available fields depend on the event.
 
 ### Variables for `added_download` Event
 
-* **{{.Dbmovie.Title}}** / **{{.Dbserie.Seriename}}** - Media title
-* **{{.Quality}}** - Quality profile name
-* **{{.SearchActionType}}** - Search type: `'missing'`, `'upgrade'`, `'rss'`
-* **{{.Category}}** - Download category
-* **{{.Targetfile}}** - Target file path
-* **{{.Time}}** - Timestamp
+* **{{.Dbmovie.Title}}**, **{{.Dbmovie.Year}}**, **{{.Dbmovie.ImdbID}}** - movie
+* **{{.Dbserie.Seriename}}**, **{{.Dbserieepisode.Season}}**, **{{.Dbserieepisode.Episode}}**, **{{.Dbserieepisode.Identifier}}**, **{{.Dbserieepisode.Title}}** - series episode
+* **{{.Dbbook.Title}}**, **{{.Dbaudiobook.Title}}**, **{{.Dbalbum.Title}}** - book, audiobook, album
+* **{{.Nzb.NZB.Title}}** - release name
+* **{{.Nzb.NZB.Size}}** - release size in bytes
+* **{{.Quality.Name}}** - quality profile
+* **{{.IndexerCfg.Name}}** - indexer the release came from
+* **{{.Downloader}}** - name of the downloader it was sent to
+* **{{.Category}}** - category/label in the client
+* **{{.Targetfile}}** - file name used for the download
+* **{{.Time}}** - timestamp
 
-### Variables for `added_data` Event
+### Variables for `added_data` and `upgraded_data` Events
 
-* **{{.Title}}** - Media title
-* **{{.Year}}** - Release year (movies)
-* **{{.Season}}** - Season number (series)
-* **{{.Episode}}** - Episode number (series)
-* **{{.EpisodeTitle}}** - Episode title (series)
-* **{{.Imdb}}** - IMDB ID
-* **{{.Tvdb}}** - TVDB ID
-* **{{.Configuration}}** - Media group name
-* **{{.InputNotifier.SourcePath}}** - Original file location
-* **{{.InputNotifier.Targetpath}}** - Final organized location
-* **{{.Time}}** - Timestamp
-* **{{.Replaced}}** - Array of replaced file paths
-* **{{range .Replaced}}{{.}},{{end}}** - Iterate replaced files
-* **{{.ReplacedPrefix}}** - Configured replaced prefix text
+* **{{.Title}}** - media title
+* **{{.Year}}** - release year
+* **{{.Season}}**, **{{.Episode}}**, **{{.Identifier}}**, **{{.EpisodeTitle}}**, **{{.Series}}** - series
+* **{{.Imdb}}**, **{{.Tvdb}}** - IDs
+* **{{.Configuration}}** - media group name
+* **{{.SourcePath}}** - original file location
+* **{{.Targetpath}}** - final organized location
+* **{{.OldName}}**, **{{.NewName}}** - file name before and after renaming
+* **{{.Source.Resolution}}**, **{{.Source.Quality}}**, **{{.Source.Codec}}**, **{{.Source.Audio}}** - parsed release information
+* **{{.Replaced}}** - list of replaced files (each prefixed with `replaced_prefix`)
+* **{{.Time}}** - timestamp
+* **{{.Dbmovie...}}**, **{{.Dbserie...}}**, **{{.DbserieEpisode...}}**, **{{.Dbbook...}}**, **{{.Dbaudiobook...}}**, **{{.Dbalbum...}}**, **{{.Dbtrack...}}**, **{{.Author...}}**, **{{.Artist...}}** - the full database rows
 
-### Variables for `upgraded_data` Event
+### Variables for `added_to_list` and `added_to_db` Events
 
-Same as `added_data` event (this is triggered when files are replaced).
+* **{{.Title}}**, **{{.Year}}**
+* **{{.Identifier}}** - IMDb ID, TVDB ID, ISBN-13, ASIN or MusicBrainz release ID depending on the type
+* **{{.Imdb}}**, **{{.Tvdb}}**
+* **{{.List}}** - the list the entry was added to (empty for `added_to_db`)
+* **{{.Configuration}}** - media group name
+* **{{.Type}}** - `movie`, `serie`, `book`, `audiobook` or `album`
+* **{{.Event}}** - `added_to_list` or `added_to_db`
+* **{{.Time}}** - timestamp
+* **{{.Dbmovie...}}**, **{{.Dbserie...}}**, **{{.Dbbook...}}**, **{{.Dbaudiobook...}}**, **{{.Dbalbum...}}** - the database row of the matching type
 
 ### Notification Examples
 
@@ -432,7 +453,7 @@ Same as `added_data` event (this is triggered when files are replaced).
 template_notification = "pushover"
 event = "added_data"
 title = "New Movie: {{.Title}} ({{.Year}})"
-message = "Added to {{.Configuration}} library\nQuality: {{.Source.Resolution}} {{.Source.Quality}}\nPath: {{.InputNotifier.Targetpath}}"
+message = "Added to {{.Configuration}} library\nQuality: {{.Source.Resolution}} {{.Source.Quality}}\nPath: {{.Targetpath}}"
 ```
 
 **CSV Log (Data Export):**
@@ -440,7 +461,7 @@ message = "Added to {{.Configuration}} library\nQuality: {{.Source.Resolution}} 
 [[media.movies.notification]]
 template_notification = "csv_log"
 event = "added_data"
-message = "{{.InputNotifier.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.InputNotifier.SourcePath}};{{.InputNotifier.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
+message = "{{.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.SourcePath}};{{.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
 ```
 
 **Discord with Replacements:**
@@ -451,6 +472,24 @@ event = "upgraded_data"
 title = "Series Upgraded: {{.Title}}"
 message = "**{{.Title}}** S{{.Season}}E{{.Episode}} - {{.EpisodeTitle}}\nQuality: {{.Source.Resolution}} {{.Source.Quality}}{{if .Replaced}}\n\nReplaced files:{{range .Replaced}}\n- {{.}}{{end}}{{end}}"
 replaced_prefix = "[UPGRADE] "
+```
+
+**Download started:**
+```toml
+[[media.movies.notification]]
+template_notification = "telegram"
+event = "added_download"
+title = "Downloading {{.Dbmovie.Title}}"
+message = "{{.Nzb.NZB.Title}} via {{.IndexerCfg.Name}} -> {{.Downloader}}"
+```
+
+**New list entry:**
+```toml
+[[media.series.notification]]
+template_notification = "ntfy"
+event = "added_to_list"
+title = "New series on {{.List}}"
+message = "{{.Title}} ({{.Year}}) - TVDB {{.Tvdb}}"
 ```
 
 ## Complete Configuration Examples
@@ -493,12 +532,12 @@ audible_region = "us"
   template_notification = "pushover"
   event = "added_data"
   title = "New Movie added in {{.Configuration}}"
-  message = "{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}{{if .Replaced}} Replaced: {{range .Replaced}},{{.}}{{end}}{{end}}"
+  message = "{{.Title}} - moved from {{.SourcePath}} to {{.Targetpath}}{{if .Replaced}} Replaced: {{range .Replaced}},{{.}}{{end}}{{end}}"
 
   [[media.movies.notification]]
   template_notification = "csv_log"
   event = "added_data"
-  message = "{{.InputNotifier.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.InputNotifier.SourcePath}};{{.InputNotifier.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
+  message = "{{.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.SourcePath}};{{.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
 ```
 
 ### Basic Series Group

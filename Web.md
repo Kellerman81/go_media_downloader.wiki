@@ -1,55 +1,168 @@
 # Web Interface
 
-The web interface provides a comprehensive management dashboard for go_media_downloader with configuration tools, testing utilities, database management, and monitoring features.
+The web interface is the main way to set up and run go_media_downloader: a setup wizard, configuration forms with connection tests, pages to add and find media, monitoring, testing tools and a database browser.
 
 ## Accessing the Web Interface
 
-**Setup:**
-1. Configure web interface in `config.toml`:
+1. Set the port and API key in `config.toml` (or later in the web interface):
    ```toml
    [general]
    webport = "9090"
    webapikey = "your_secure_api_key"
-   web_portal_enabled = true
-   disable_swagger = false
    ```
-
-2. Start the application
-3. Navigate to `http://localhost:9090/api/admin`
-4. Login with credentials:
+2. Start the application and open `http://<server>:9090/api/admin`
+3. Log in:
    * Username: `admin`
-   * Password: Your configured API key (or `admin` if not set)
+   * Password: the `webapikey` (or `admin` while no key is set - set one!)
 
-**Session Information:**
-* Session duration: 24 hours
-* CSRF token protection on all state-changing operations
-* HTTP-only session cookies
-* Automatic session cleanup for expired sessions
+**Login and sessions:**
+* Sessions last 24 hours. **Remember me** on the login form keeps you logged in for 30 days (deleting `config/remember.key` signs out every remembered browser).
+* After 5 failed logins from one IP address, further attempts are blocked for 30 seconds, doubling up to 15 minutes.
+* All changing requests are protected by a CSRF token.
+* The REST API (`/api/...` outside `/api/admin`) uses `?apikey=<webapikey>` instead of the login, and is disabled while no key is set.
 
 ## Navigation Structure
 
-The sidebar provides access to all features organized into four sections:
+The sidebar groups the pages into:
 
 ### Configuration
-* General, IMDB, Media, Downloader
-* Lists, Indexers, Paths, Notifications
-* Regex, Quality, Scheduler, Series Config
+* **Setup Wizard**
+* General, IMDB, Media, Downloader, Lists, Indexers, Paths, Notifications, Regex, Quality, Scheduler
+* **Series Config** - edit the series TOML files
 
 ### Database
-* DBMovies, DBMovie Titles, DBSeries
-* Episodes, Series, Files
-* Histories, Unmatcheds, Job Histories
+* Browse and edit every table (dropdown of all tables)
 
 ### Management
-* Queue, Scheduler, Statistics
-* Job Management, Database Maintenance
-* Search & Download, Log Viewer
+* **Queue**, **Scheduler**, **Stats**, **Statistics Dashboard**
+* **Wanted**, **Calendar**
+* **Add Movies / Series / Books / Audiobooks / Music**
+* **Job Management**, **Debug Statistics**, **Database Maintenance**
+* **Search & Download**, **Notification Test**, **Log Viewer**
+* **Feed Parser**, **Folder Organizer**
+* **Test Parsing**, **Test Metadata**, **Trakt Authenticate**, **Test Naming**
+
+### Match Tester (BETA)
+* **Album**, **Movie**, **Series**, **Book** match testers
 
 ### Tools
-* Cron Generator, Naming Generator
-* Quality Reorder, Test Parsing
-* Test Naming, Test Metadata
-* Trakt Authentication, Regex Tester
+* **Media Cleanup**, **Missing Episodes**, **Log Analysis**
+* **Storage Health**, **Service Health**, **API Testing**
+* **Quality Reorder**, **Regex Tester**, **Naming Generator**, **Cron Generator**
+
+## Dashboard
+
+**Location:** `/api/admin`
+
+* **Getting started** checklist: download client, indexer, paths, add media, and optionally lists and notifications. It shrinks to a one-line "Setup complete" banner once the required steps are done.
+* **Library cards**: movies (total, missing, with files), episodes, and albums, books and audiobooks when those media types are configured; the queue with running jobs. The cards refresh automatically.
+* **Recent downloads** with their download state (progress while downloading, the client's message as tooltip) and **Coming up** (next scheduled jobs).
+* **Where to find what**: links to the most used pages.
+
+## Setup Wizard
+
+**Location:** `/api/admin/wizard`
+
+Guides through a first configuration in seven optional steps:
+
+1. **Media groups** - Movies, Series, Music, Audiobooks, Books
+2. **Storage paths** - library path and optional import path per group, with a path check
+3. **Indexer** - Newznab/Torznab, with connection test
+4. **Download client** - with connection test (`drone` saves files without a client)
+5. **Lists**
+6. **Finalize groups** - attaches the lists and creates a quality profile and regex filter per group
+7. **Finish**
+
+While the configuration still contains only the initial placeholders, `/api/admin` opens the wizard once per session. **Skip wizard** hides it.
+
+## Finding and Adding Media
+
+### Add Media
+
+**Location:** `/api/admin/metadata-search/{movies,series,books,audiobooks,music}`
+
+* **Movies / Series**: search by title, choose list and quality profile, add. A **Manual Entry** form adds items by ID.
+* **Books / Audiobooks**: tabs *Single*, *Full Author*, *Selected* and *Manual Entry*. Searches OpenLibrary (and Goodreads when configured).
+* **Music**: tabs *Single Album*, *Full Artist* (with release type/format filters), *Selected Albums* and *Series/Compilation*, using the configured music providers.
+
+The list dropdowns show the lists of the configured media groups. Adding an item raises the `added_to_list` (and for new titles `added_to_db`) [notification events](Notification#notification-events).
+
+### Wanted
+
+**Location:** `/api/admin/wanted`
+
+Everything that is still missing - one tab per type (Movies, Episodes, Albums, Books, Audiobooks) with a count badge. Each tab has a text search, a **media group** filter and a **list** filter, and is paginated. **Search** on a row starts a search for that item. Lists that are disabled or not used by any media group are marked. Upgrade candidates are shown in Statistics → Library Quality.
+
+### Calendar
+
+**Location:** `/api/admin/calendar`
+
+Month and day view of releases of movies, series episodes, albums and audiobooks. **Export to Calendar (iCal)** downloads `media_calendar.ics` with the events from 30 days back to 180 days ahead. The export needs the login session, so calendar apps cannot subscribe to the URL directly - download the file from the browser.
+
+### Search & Download
+
+**Location:** `/api/admin/searchdownload`
+
+Search the indexers yourself: choose the search type (movies, series, music, books, audiobooks - as RSS or search, plus episode search), the media group, a result limit and whether to search by title, pick the item (and season/episode), see the releases with their quality decision and download one directly.
+
+### Missing Episodes
+
+**Location:** `/api/admin/missing-episodes`
+
+Finds gaps in series by season, series status, specials and age window; can start downloads for the found episodes.
+
+## Configuration Pages
+
+**Location:** `/api/admin/config/<type>`
+
+Forms for every configuration section (General, IMDB, Media, Downloader, Lists, Indexers, Paths, Notifications, Regex, Quality, Scheduler). Each field shows the description from the configuration; saving writes `config.toml`; download clients and indexers are reloaded right away.
+
+**Templates:** the Downloader, Indexers, Notifications and Lists pages have a **Template** dropdown that pre-fills type, URL and default port for a service (all download clients, Newznab/Torznab/Jackett/Prowlarr/NZBHydra2 and others, about 20 notification services, Trakt/Plex/Jellyfin/Rotten Tomatoes/Letterboxd/IMDB lists). Fields you still have to fill in (host, API key, credentials) are highlighted.
+
+**Connection tests** (nothing is saved, 10 seconds timeout):
+* **Downloader** - connects and logs in to the client
+* **Indexers** - fetches the Newznab/Torznab capabilities with URL, API key and custom fields
+* **Notifications** - checks the service; webhooks get a test message; CSV checks that the folder is writable
+* **Lists** - fetches Trakt lists, checks Plex/Jellyfin watchlist access, the IMDB CSV file, Rotten Tomatoes/Letterboxd URLs
+* **Paths** - shows whether the folder exists and is readable/writable
+
+**Series Config** (`/api/admin/seriesconfig`): pick a series TOML file from the config folder and add, edit or delete its entries, with a helper for scraper settings.
+
+## Monitoring
+
+### Queue
+**Location:** `/api/admin/grid/queue` - running and waiting jobs (queue, job, added, started) with **Cancel**.
+
+### Scheduler
+**Location:** `/api/admin/grid/scheduler` - all scheduled jobs with status (running, stopped, idle), last and next run; **Add to queue** runs one now, **Stop**/**Start** pauses it.
+
+### Statistics Dashboard
+
+**Location:** `/api/admin/statistics`
+
+* **Library breakdown** - summary cards and details per configured media type, storage and system
+* **Activity & library health**
+  * **Download Activity** - downloads per time frame (last hour/day/week/month/year) as chart, per media type and indexer, repeat downloads and the most re-downloaded items (a hint for releases that never import)
+  * **Wanted Backlog** - missing items by age and per list, time until the first download
+  * **Library Quality** - upgrade candidates
+* **System & providers** - job runtimes, workers, HTTP requests, metadata providers, notifications, downloaders
+
+### Download States
+
+Every release sent to a download client is tracked (added → downloading → completed → processed, or failed / removed / rejected; see [Download state tracking](Downloader#download-state-tracking)). The states are shown in the history tables of the database browser (`movie_histories`, `serie_episode_histories`, `album_histories`, `book_histories`, `audiobook_histories` - columns `download_state`, `download_progress`, `download_message`, `download_client`, with a filter on the state) and on the dashboard's recent downloads.
+
+### Debug Statistics
+**Location:** `/api/admin/debugstats` - runtime, memory, garbage collector, worker and queue statistics; **Force Garbage Collection**.
+
+### Log Viewer
+**Location:** `/api/admin/logviewer` - the last lines of `logs/downloader.log`, filtered by level, with auto-refresh every 5 seconds.
+
+### Log Analysis
+**Location:** `/api/admin/log-analysis` - analyses the log over a time range (1 hour to 30 days): error patterns, performance, access patterns, system health and stack traces.
+
+### Storage Health / Service Health
+* **Storage Health** (`/api/admin/storage-health`) - free space, permissions and I/O speed of the media paths with configurable thresholds and a continuous monitor
+* **Service Health** (`/api/admin/service-health`) - checks IMDB, Trakt, indexers, notifications and the metadata APIs (OMDB, TVDB, TMDB, book, audiobook and music providers)
 
 ## Tools & Features
 
@@ -146,8 +259,8 @@ Advanced template generator for file naming and notifications.
 * `{{.Season}}` - Season number (series)
 * `{{.Episode}}` - Episode number (series)
 * `{{.Identifier}}` - Episode/year identifier
-* `{{.InputNotifier.SourcePath}}` - Original file path
-* `{{.InputNotifier.Targetpath}}` - Destination path
+* `{{.SourcePath}}` - Original file path
+* `{{.Targetpath}}` - Destination path
 * `{{.Configuration}}` - Media group name
 * `{{.Replaced}}` - Array of replaced files
 * `{{range .Replaced}}{{.}},{{end}}` - Iterate replacements
@@ -170,7 +283,7 @@ Advanced template generator for file naming and notifications.
 "{{.Dbserie.Seriename}}/Season {{printf \"%02s\" .DbserieEpisode.Season}}/{{.Dbserie.Seriename}} S{{printf \"%02s\" .DbserieEpisode.Season}}E{{printf \"%02d\" .DbserieEpisode.Episode}}"
 
 # Notification message
-"{{.Title}} - moved from {{.InputNotifier.SourcePath}} to {{.InputNotifier.Targetpath}}"
+"{{.Title}} - moved from {{.SourcePath}} to {{.Targetpath}}"
 ```
 
 **API Endpoints:**
@@ -313,466 +426,108 @@ Result:
 * `GET /admin/namingtest` - Display test page
 * `POST /admin/namingtest` - Execute template test
 
+
 ### 6. Test Metadata
 
 **Location:** `/api/admin/moviemetadata`
 
-Test metadata retrieval from external sources (TMDB, IMDB, Trakt).
+Look up one title at a provider and see the returned fields - to check API keys and what a provider knows about a title.
 
-**Purpose:** Verify that metadata APIs are working and returning correct information.
-
-**Input:**
-* Movie or series name
-* Year (optional, for disambiguation)
-* Data type (movie or series)
-
-**Features:**
-* Search IMDB database
-* Retrieve metadata from TMDB
-* Query Trakt API
-* Display comprehensive results
-
-**Output:**
-* **Basic Information:**
-  * Title (original and localized)
-  * Year/release date
-  * Runtime
-  * Language
-
-* **Ratings & Popularity:**
-  * IMDB rating and vote count
-  * TMDB rating
-  * Trakt rating
-
-* **Content Details:**
-  * Plot/overview
-  * Genres
-  * Status (released, upcoming, etc.)
-
-* **Identifiers:**
-  * IMDB ID
-  * TMDB ID
-  * TVDB ID (series)
-  * Trakt ID
-
-* **Additional:**
-  * Alternative titles
-  * Cast information (if available)
-  * Poster/backdrop URLs
-
-**API Endpoints:**
-* `GET /admin/moviemetadata` - Display test page
-* `POST /admin/moviemetadata` - Execute metadata lookup
+* Choose the **media type** (movie, series, episode, book, audiobook, music) and the **provider**:
+  * Movies/series/episodes: TMDB, OMDb, Trakt, TVDB, TVmaze and **IMDb (local database)**
+  * Books and audiobooks: OpenLibrary, Goodreads, Audnex, Audible
+  * Music: MusicBrainz, Discogs, Deezer, iTunes, Last.fm, TheAudioDB
+* Enter the ID the provider expects (the label says which) - **Use test value** fills in a known example
+* The IMDb provider reads the local IMDb database (`init_imdb`). Episodes need `tvEpisode` in `[imdbindexer] indexed_types`.
+* The **app lookup** runs the application's own metadata update for an item and can optionally write the result to the database (**Update DB**)
 
 ### 7. Trakt Authentication
 
 **Location:** `/api/admin/traktauth`
 
-Configure Trakt API OAuth authentication for list integration.
+Connects the application to your Trakt account (needed for private lists and removing entries from lists):
 
-**OAuth Setup Process:**
+1. **Get authorization URL** and open it, approve access on Trakt
+2. Paste the code and **store** it - the token is saved in `config/trakt_token.json`
+3. Token status, **Refresh token**, **Revoke token** and **Test API** are on the same page
 
-1. **Generate Authorization URL:**
-   * Click "Get Trakt Authorization URL"
-   * System generates OAuth request
-   * Authorization URL displayed
+API: `GET /api/trakt/authorize`, `GET /api/trakt/token/:code`, `GET /api/trakt/user/:user/:list`
 
-2. **User Authorization:**
-   * Click authorization URL
-   * Redirected to Trakt login page
-   * Approve access to your account
+### 8. Match Tester (BETA)
 
-3. **Token Exchange:**
-   * Copy authorization code from callback URL
-   * Paste code into web interface
-   * System exchanges code for access token
-   * Refresh token stored for future use
+**Location:** `/api/admin/matchtester?kind=album|movie|serie|book`
 
-4. **Verification:**
-   * Token status displayed (active/expired)
-   * User information shown
-   * List access confirmed
+Runs the import matcher **read-only** over the folders of an import path (`data_import`) or a `move_unprocessed` reason folder. For each entry it shows every candidate (database and providers) with its match distance, the rename plan and the quality decision. Select entries and a candidate to organize them. Album folders (music, audiobooks) are one entry each; movie, series and book folders get one entry per media file. Folders are tested a page at a time.
 
-**Features:**
-* Token management
-* Auto token refresh before expiration
-* Token revocation
-* User list loading
-* Watchlist import
-* Sync status indicator
+### 9. Feed Parser
 
-**Using Trakt Lists:**
-After authentication, you can:
-* Import Trakt watchlists
-* Sync user lists
-* Auto-remove from Trakt lists after import (if configured)
-* View list statistics
+**Location:** `/api/admin/feedparse`
 
-**API Endpoints:**
-* `GET /api/trakt/authorize` - Get authorization URL
-* `GET /api/trakt/token/:code` - Exchange code for token
-* `GET /api/trakt/user/:user/:list` - Fetch user's list
-* `POST /api/trakt/refresh` - Refresh expired token
+Dry run of a list import: choose the media group, list and feed type and see which entries would be added. Nothing is written.
 
-## Database Management
+### 10. Folder Organizer
 
-**Location:** `/api/admin/database/:tablename`
+**Location:** `/api/admin/folderstructure`
 
-**Manageable Tables:**
+Organize one folder by hand with a media group and path templates, optional runtime check, deleting wrong-language files and a manual ID. Use **dry run** first - organizing moves and renames files.
 
-**Movie Tables:**
-* **DBMovies** - Movie metadata from external sources
-* **DBMovie Titles** - Alternative movie titles
-* **Movies** - Tracked movies with list associations
-* **Movie Files** - Downloaded movie files
-* **Movie Histories** - Download history
-* **Movie Unmatcheds** - Files that couldn't be matched
+### 11. Regex Tester
 
-**Series Tables:**
-* **DBSeries** - Series metadata from external sources
-* **DBSerie Episodes** - Episode information
-* **DBSerie Alternates** - Alternative series names
-* **Series** - Tracked series with list associations
-* **Serie Episodes** - Tracked episodes
-* **Serie Episode Files** - Downloaded episode files
-* **Serie Episode Histories** - Episode download history
-* **Serie Episode Unmatcheds** - Unmatched episode files
+**Location:** `/api/admin/regex-tester`
 
-**Other Tables:**
-* **Qualities** - Quality detection rules
-* **Job Histories** - Scheduler job execution history
+Test a release name against the regex configurations, the quality patterns or the global scan patterns.
 
-**CRUD Operations:**
-* **View:** Paginated table view with sorting
-* **Add:** Modal form to insert new records
-* **Edit:** Inline or modal editing
-* **Delete:** Single or bulk deletion
-* **Export:** Export table data to CSV
-
-**Filtering:**
-Custom filter fields per table:
-* **Movies:** Title, year, IMDB ID, rating, language
-* **Series:** Series name, TVDB ID, status
-* **Files:** Quality, resolution, codec
-* **Histories:** Date range, download status
-
-**Advanced Features:**
-* AJAX-powered searchable dropdowns
-* Dynamic data loading for large datasets
-* Related record lookups
-* Pagination with customizable page size
-* Sortable columns
-* Bulk operations
-
-**API Endpoints:**
-* `POST /api/admin/table/:name/insert` - Insert record
-* `POST /api/admin/table/:name/update/:id` - Update record
-* `DELETE /api/admin/table/:name/delete/:id` - Delete record
-* `POST /api/admin/dropdown/:table/:field` - Load dropdown options
-
-## Configuration Forms
-
-**Location:** `/api/admin/config/:configtype`
-
-Edit all application configuration through web forms.
-
-**Configuration Types:**
-
-1. **General** - Core application settings
-   * Web port, API key
-   * Logging configuration
-   * Worker pools
-   * Cache settings
-
-2. **IMDB** - IMDB integration
-   * Indexed types
-   * Indexed languages
-   * Database optimization
-
-3. **Media** - Media groups
-   * Movies configuration
-   * Series configuration
-   * Naming templates
-   * Quality profiles
-
-4. **Downloader** - Download clients
-   * SABnzbd, NZBGet
-   * qBittorrent, Transmission
-   * rTorrent, Deluge, Drone
-
-5. **Lists** - List sources
-   * IMDB, Trakt, TMDB
-   * Plex, Jellyfin
-   * RSS feeds, scrapers
-
-6. **Indexers** - Search indexers
-   * Newznab/Torznab configuration
-   * API keys, categories
-   * Rate limiting
-
-7. **Paths** - File system paths
-   * Storage paths
-   * Import paths
-   * File handling rules
-
-8. **Notifications** - Alert services
-   * Pushover, Gotify
-   * Pushbullet, Apprise
-   * CSV logging
-
-9. **Regex** - Custom patterns
-   * Release name filtering
-   * Quality detection
-   * Group filtering
-
-10. **Quality** - Quality profiles
-    * Wanted qualities
-    * Cutoff settings
-    * Reorder rules
-
-11. **Scheduler** - Job scheduling
-    * Cron expressions
-    * Interval schedules
-    * Task configuration
-
-**Features:**
-* Dynamic form rendering
-* Type-specific input controls
-* Form validation with error messages
-* CSRF token protection
-* Real-time preview (where applicable)
-* Hierarchical sections
-
-**API Endpoints:**
-* `GET /admin/config/:configtype` - Display configuration form
-* `POST /admin/config/:configtype/update` - Save configuration
-* `GET /api/config/all` - Get all configurations
-* `GET /api/config/get/:name` - Get specific configuration
-* `POST /api/config/update/:name` - Update via API
-
-## Management Features
-
-### Job Management
-
-**Location:** `/api/admin/jobmanagement`
-
-Manually trigger scheduled tasks.
-
-**Available Jobs:**
-* **Data Scan** - Scan media folders for new files
-* **Data Import** - Import files from download folders
-* **Feeds** - Update metadata from lists
-* **Feeds Refresh** - Refresh existing metadata
-* **Indexer Missing** - Search for missing media
-* **Indexer Upgrade** - Search for quality upgrades
-* **Indexer RSS** - Check RSS feeds for new releases
-* **Database Backup** - Create database backup
-* **Database Check** - Verify database integrity
-* **IMDB Update** - Update IMDB cache
-
-**Options:**
-* Select media configuration
-* Specify list names
-* Force execution (bypass intervals)
-* Choose job type (incremental/full)
-
-### Queue Management
-
-View and manage the job queue.
-
-**Features:**
-* View pending jobs
-* View job history
-* Cancel queued jobs
-* Job status monitoring
-* Execution time tracking
-* Job priority management
-
-### Statistics Dashboard
-
-**Location:** `/api/admin/statistics`
-
-View application statistics and metrics.
-
-**Sections:**
-
-**Media Statistics:**
-* Total movies/series count
-* Quality distribution
-* Missing media count
-* Downloaded file sizes
-
-**Worker Statistics:**
-* Active jobs
-* Completed jobs
-* Failed jobs
-* Worker pool utilization
-
-**Storage Statistics:**
-* Disk usage by path
-* Free space available
-* Archive size
-
-**API Statistics:**
-* Request counts
-* Response times
-* Error rates
-
-**Metadata Cache:**
-* Cache hit rate
-* Cached entries
-* Cache size
-
-**Notifications:**
-* Sent notifications
-* Failed notifications
-
-**Downloader Performance:**
-* Download speeds
-* Queue sizes
-* Client status
-
-### Log Viewer
-
-**Location:** `/api/admin/logviewer`
-
-Real-time log viewing and analysis.
-
-**Features:**
-* Real-time log streaming
-* Log filtering by level (debug, info, warning, error)
-* Search functionality
-* Export to file
-* Tail mode for live updates
-* Log rotation status
-* File size monitoring
-
-**Filter Options:**
-* Log level selection
-* Time range filtering
-* Text search
-* Component filtering (parser, downloader, scheduler, etc.)
-
-### Database Maintenance
-
-**Location:** `/api/admin/dbmaintenance`
-
-Database health and maintenance tools.
-
-**Operations:**
-* **Integrity Check** - Verify database consistency
-* **Vacuum** - Optimize database and reclaim space
-* **Cache Clear** - Clear internal caches
-* **Old History Cleanup** - Remove old job history entries
-* **Backup Creation** - Create manual database backup
-* **Validation** - Validate foreign keys and constraints
-
-**Scheduled Maintenance:**
-Configure automatic maintenance tasks in scheduler:
-* `interval_database_check` - Regular integrity checks
-* `interval_database_backup` - Automatic backups
-
-## Additional Tools
-
-### Regex Tester
-
-Test regex patterns against sample strings.
-
-**Features:**
-* Test custom regex patterns
-* Validate pattern syntax
-* Real-time match highlighting
-* Capture group display
-* Pattern debugging
-
-### Missing Episodes Finder
-
-**Location:** `/api/admin/missing-episodes`
-
-Find gaps in series collections.
-
-**Features:**
-* Search for missing episodes
-* Filter by series/season
-* Date range filtering
-* Quality profile selection
-* Auto-download trigger
-* Results in sortable table
-
-### Search & Download
-
-**Location:** `/api/admin/searchdownload`
-
-Manual search and download interface.
-
-**Features:**
-* Manual movie search
-* Manual series search
-* Quality override
-* Indexer selection
-* Download initiation
-* Progress tracking
-
-### Media Cleanup
-
-**Location:** `/api/admin/media-cleanup`
-
-Find and clean up media issues.
-
-**Features:**
-* Find orphaned files (in database but not on disk)
-* Find untracked files (on disk but not in database)
-* Broken file detection
-* File validation
-* Cleanup execution with preview
-* Detailed reports
-
-### Pushover Test
+### 12. Notification Test
 
 **Location:** `/api/admin/pushovertest`
 
-Test Pushover notification delivery.
+Send a message with your own title and text through any configured notification (all types).
 
-**Features:**
-* Verify Pushover credentials
-* Send test notification
-* Check delivery status
-* Test different message types
+### 13. Media Cleanup
 
-## Security Features
+**Location:** `/api/admin/media-cleanup`
 
-### Authentication
-* Session-based authentication
-* 24-hour session timeout
-* Secure password hashing
-* API key requirement for programmatic access
+Scans for orphaned files, duplicates, broken database links and empty directories (by media type, minimum file size and paths).
 
-### CSRF Protection
-* CSRF tokens on all state-changing operations
-* Token validation middleware
-* Automatic token generation
+### 14. API Testing
 
-### Session Management
-* HTTP-only cookies
-* Secure session storage
-* Automatic cleanup of expired sessions
-* Session regeneration on login
+**Location:** `/api/admin/api-testing`
 
-### API Security
-* API key authentication
-* Rate limiting (configurable)
-* Request validation
-* Error message sanitization
+Test the API key, run quick actions (debug stats, queue, configurations, database backup), start jobs, and call any API endpoint or search.
+
+## Job Management
+
+**Location:** `/api/admin/jobmanagement`
+
+Start a job by hand: choose the **media group** (movies, series, music, books, audiobooks), the **job type** - only the jobs that exist for that media type are offered (e.g. `data`, `feeds`, missing/upgrade searches, RSS, metadata refresh, `checkmissing`, `checkreachedflag`, `clearhistory`) - and optionally a **list** from the dropdown of the group's lists. **Start Job** puts it into the queue.
+
+## Database Management
+
+**Location:** `/api/admin/database/<table>` (table dropdown in the sidebar)
+
+* Paged table of every database table with per-table filters (e.g. title, year, list, quality, download state)
+* **Add Record**, **Edit Record** and **Delete** per row
+* Table-specific actions per row, e.g. **View Files**, start a search for a list entry, refresh metadata
+* Foreign-key columns link to the referenced row
+* File tables show size (GB), runtime (min), bitrate (kbps) and audio languages
+
+## Database Maintenance
+
+**Location:** `/api/admin/dbmaintenance`
+
+* Integrity check, backup, vacuum
+* Fill IMDB data, clear cache
+* Preview and delete orphaned rows
+* Preview and apply a root path repair (music, audiobooks, books)
+* Remove old job history (days to keep)
+* Clear a table or delete a record by ID (destructive - make a backup first)
+
+Automatic backups and checks are configured in the scheduler (`interval_database_backup`, `interval_database_check`).
 
 ## Tips
 
-1. **Regular Backups**: Use Database Maintenance to create backups before major changes
-2. **Test Templates**: Always test naming templates before applying to production
-3. **Monitor Logs**: Use Log Viewer to troubleshoot issues in real-time
-4. **Queue Management**: Monitor job queue to ensure tasks are executing properly
-5. **Statistics Review**: Regularly check statistics dashboard for system health
-6. **Regex Testing**: Test regex patterns before deploying to avoid false matches
-7. **Metadata Validation**: Use Test Metadata to verify API connectivity
-8. **Cron Validation**: Use Cron Generator to validate schedule expressions
-9. **Database Integrity**: Run integrity checks periodically
-10. **Security**: Change default API key immediately after installation
+1. **Back up** with Database Maintenance before larger changes
+2. Use the **connection tests** on the configuration pages before saving
+3. Use **Test Parsing**, **Test Naming** and the **Match Tester** to understand why something isn't found or organized
+4. Check **Statistics → Download Activity** for items downloaded again and again - their downloads never import
+5. Set a strong `webapikey` - it is the login password and the API key

@@ -98,10 +98,10 @@ Regex templates are linked to indexers within quality templates:
 name = "HD"
 # ... other quality settings ...
 
-  [[quality.quality_indexer]]
-  indexer = "nzbgeek"
+  [[quality.indexers]]
+  template_indexer = "nzbgeek"
   template_downloader = "sabnzbd"
-  template_path = "movies"
+  template_path_nzb = "movies"
   template_regex = "english_only"  # Links to regex template by name
   # ... other indexer settings ...
 ```

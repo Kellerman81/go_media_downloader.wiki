@@ -28,6 +28,7 @@ Application-wide settings for web interface, logging, workers, and performance.
 * **log_colorize**: Enable colored console output (default: `false`)
 * **time_format**: Timestamp format (`RFC3339`, `ISO8601`, `RFC1123`, `RFC822`, `RFC850`)
 * **time_zone**: Timezone for timestamps (`local`, `utc`, or IANA timezone like `America/New_York`)
+* **log_zero_values**: Also log empty/zero values - useful for debugging configuration, but more verbose (default: `false`)
 
 ### Worker Pools
 
@@ -43,6 +44,7 @@ Control parallel processing for different task types:
 ### Performance & Caching
 
 * **cache_duration**: Cache expiration time in hours (default: `12`)
+* **disable_variable_cleanup**: Experimental - keep internal variables in memory longer instead of cleaning them up promptly (default: `false`, recommended)
 * **cache_auto_extend**: Reset cache expiry on access (default: `false`)
 * **use_indexed_cache**: Enable O(1) hash-based cache lookups (default: `false`)
 * **use_media_cache**: RAM caching for media metadata (default: `false`)
@@ -117,6 +119,8 @@ Define which sources take precedence (first in array has highest priority):
   * Empty list enables all providers in default order: `musicbrainz → acoustid → lastfm → discogs → deezer → theaudiodb → itunes`
   * To disable a provider, omit it from the list (e.g., `["musicbrainz", "lastfm", "discogs"]` skips AcoustID)
   * Warning: removing `musicbrainz` severely limits track-listing lookups
+* **music_meta_source_penalties**: Extra match distance for candidates from specific providers - a positive value makes them harder to match
+  * Example: `music_meta_source_penalties = { discogs = 0.05, lastfm = 0.1 }`
 
 ## External API Configuration
 

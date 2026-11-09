@@ -369,9 +369,9 @@ template_path = "movies_hd"  # Links to path by name
 template_path = "movies_import"  # Import/download destination
 
 # In quality template
-[[quality.quality_indexer]]
-indexer = "nzbgeek"
-template_path = "movies_hd"  # Where to organize files from this indexer
+[[quality.indexers]]
+template_indexer = "nzbgeek"
+template_path_nzb = "movies_nzb"  # Folder for drone (file) downloads from this indexer
 ```
 
 ## Tips
