@@ -416,6 +416,7 @@ For series without TVDB data, episodes can be scraped from a website. Set `scrap
 * **wait_seconds**: Seconds between requests (default `2`)
 * **date_format**: Go date layout of the dates; empty = ISO 8601
 * htmlxpath: **scene_node_xpath**, **title_xpath**, **url_xpath**, **date_xpath** (required), **actors_xpath**, **title_attribute**, **url_attribute**, **page_url_pattern** (`{page}` placeholder), **pagination_type** (`sequential`/`offset`), **page_increment**
+  * Pages are loaded through the headless Chrome from `headless_chrome_url` in [General](General#headless-chrome-chart-pages) when it is set
 * csrfapi: **csrf_cookie_name**, **csrf_header_name**, **skip_csrf** (public APIs), **api_url_pattern** (`{page}`), **page_start_index** (`1`, or `-1` for 0-based), **pagination_type**, **page_increment**, **results_array_path**, **title_field**, **date_field**, **url_field** (required), **actors_field**, **actor_name_field**, **runtime_field**
 * algolia: **site_filter_name**, **serie_filter_name**, **network_filter_name**, **network_site_filter_name** (`network,site`)
 * project1service: **filter_collection_id**, **filter_brand_id** (takes priority over the collection)
@@ -451,6 +452,7 @@ Scrape movies from a website - either an HTML page read with XPath, or a JSON AP
 
 **htmlxpath parameters:**
 * **movie_scene_node_xpath**: XPath selecting each movie container (required)
+  * With `headless_chrome_url` set in [General](General#headless-chrome-chart-pages), the pages are loaded through that headless Chrome
 * **movie_title_xpath**: Title, relative to the container (required)
 * **movie_year_xpath**, **movie_imdbid_xpath**, **movie_url_xpath**, **movie_rating_xpath**, **movie_genre_xpath**, **movie_release_date_xpath**: optional fields, relative to the container
 * **movie_title_attribute** / **movie_url_attribute**: read the value from an attribute instead of the text (URL default: `href`)
@@ -669,6 +671,8 @@ Scrape music album charts from supported websites using XPath.
 * **chart_date_url_pattern**: URL template with `{date}` placeholder for date-specific chart imports (optional)
 * **chart_date_format**: How to format `{date}` — `"timestamp_ms"` (default, Unix milliseconds), `"timestamp"` (Unix seconds), or a Go time layout like `"20060102"` for YYYYMMDD
 
+Some chart sites (offiziellecharts.de among them) refuse direct requests and only serve a real browser. For those, set **headless_chrome_url** in `[general]` to a headless Chrome with the browserless `/content` API (e.g. the `ghcr.io/browserless/chromium` container): musiccharts and bookbestsellers lists (and htmlxpath scrapers) then load their pages through it. Empty (the default) fetches them directly.
+
 **Example (Offizielle Deutsche Charts):**
 ```toml
 [[lists]]
@@ -676,9 +680,9 @@ name = "DE_Album_Charts"
 type = "musiccharts"
 enabled = true
 url = "https://www.offiziellecharts.de/charts/album"
-chart_entry_node_xpath = "//div[contains(@class,'chart-element')]"
-chart_title_xpath = ".//span[@class='title']"
-chart_artist_xpath = ".//span[@class='artist']"
+chart_entry_node_xpath = "//table[contains(@class,'chart-table')]//tr[contains(@class,'drill-down-link')]"
+chart_title_xpath = ".//span[@class='info-title']"
+chart_artist_xpath = ".//span[@class='info-artist']"
 chart_default_artist = "Various Artists"
 chart_date_url_pattern = "https://www.offiziellecharts.de/charts/album/for-date-{date}"
 chart_date_format = "timestamp_ms"
@@ -742,7 +746,7 @@ name = "Spiegel_Bestseller"
 type = "bookbestsellers"
 enabled = true
 url = "https://www.bestsellerliste.de/spiegel-bestseller-hardcover-belletristik/"
-chart_entry_node_xpath = "//div[contains(@class,'list-entry')]"
+chart_entry_node_xpath = "//ol[contains(@class,'list')]/li"
 chart_title_xpath = ".//span[@class='title']"
 chart_artist_xpath = ".//span[@class='author']"
 limit = "20"

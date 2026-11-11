@@ -350,6 +350,12 @@ Tracks that already carry a language tag are never sent to the service. If the s
 
 In testing on real library files (English and German, tagged and untagged, including a file with a German and an English track), all tracks were identified correctly, with a typical confidence of 0.85-0.99.
 
+### Headless Chrome (chart pages)
+
+* **headless_chrome_url**: Base URL of a headless Chrome with the browserless `/content` API, e.g. `"http://192.168.1.59:9222"` (default: empty = fetch directly)
+  * Used by `musiccharts` and `bookbestsellers` lists, `htmlxpath` movie scraper lists and `htmlxpath` series scrapers, for sites that block direct requests (e.g. offiziellecharts.de) - see [Lists](Lists)
+  * Container example: `ghcr.io/browserless/chromium`
+
 ### Archive Extraction
 
 * **unrar_path**: Path to unrar executable (leave empty to use system PATH)

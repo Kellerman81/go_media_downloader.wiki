@@ -138,8 +138,25 @@ These settings control how strictly audio track runtimes must match during impor
 
 * **max_total_difference_seconds**: Maximum total runtime difference in seconds allowed during import matching (default: `0` = per-track tolerance × track count)
 
-* **allow_missing_tracks**: Allow the local track count to be fewer than expected from the database (`true`/`false`)
-  * Default: `false` (exact track count required)
+* **allow_missing_tracks**: Accept a release although some of its tracks have no local file (`true`/`false`)
+  * Default: `false` (every track of the release must be present)
+  * Local files without a track in the release need `allow_extra_tracks`
+
+* **allow_extra_tracks**: Accept a release although some local files have no track in it, e.g. bonus tracks (`true`/`false`)
+  * Default: `false` (every local file must match a track)
+
+* **allow_count_mismatch_if_total_match**: Turn on `allow_missing_tracks` and `allow_extra_tracks` for a release when (`true`/`false`)
+  * its artist and album (author and title for audiobooks) match the tags, track-count penalties left out (within `medium_rec_thresh`), and
+  * the total local runtime matches the release's total within `max_total_difference_seconds`, or `per_track_tolerance_seconds` (default 3 s) × the release's track count
+  * Useful for releases cut into a different number of files with the same content
+  * Default: `false`
+
+* **replace_embedded_chapters**: For an audiobook held in one MP4 file (m4b/m4a), replace its chapter list with the book's chapters when they are cut differently (`true`/`false`)
+  * Chapters that match the book's 1:1 (same count, lengths within the per-track tolerance) always get the book's chapter titles, whatever this is set to
+  * `true`: the file gets the book's chapters, with their titles and their start times scaled to the file's runtime. A file without chapters gets them too
+  * `false`: the file keeps its chapter cuts, and each chapter is titled after the book chapter it starts in, the same way files cut differently than the chapters are named
+  * The rename log says which of these happened
+  * Default: `false`
 
 * **exceed_tolerance_if_total_match**: When per-track runtime matching fails, only fall back to standard sort if the total runtime is within tolerance (`true`/`false`)
   * Default: `false` (always falls back to standard sort)
