@@ -108,14 +108,16 @@ Control which audio languages are acceptable.
 
 ### Audiobooks
 
-The same settings check audiobooks: `allowed_languages` and `detect_audio_language` on the audiobook library path, `delete_wrong_language` on the import path.
+The same settings check audiobooks: `allowed_languages` and `detect_audio_language` on the audiobook library path, `delete_wrong_language` on the import path. Unlike movies, the check also runs without `delete_wrong_language` when the import has `move_unprocessed` set.
 
 * The check runs after a book has been matched, before it is tagged and moved
 * The language tag of a file from the middle of the book is used if it has one
 * Otherwise, with `detect_audio_language`, Whisper listens:
   * a single file (m4b): three clips at 25/50/70 % of its runtime
   * several files: one clip from the middle of each of three files spread over the book (chapter files are often too short for three clips each)
-* **Wrong language:** the book's audio files are deleted, and the rest of the folder goes to `move_unprocessed` under `wrong_language`
+* **Wrong language:**
+  * with `delete_wrong_language`: the book's audio files are deleted, and the rest of the folder goes to `move_unprocessed` under `wrong_language`
+  * without it, with `move_unprocessed`: the whole book, audio included, is moved to `move_unprocessed` under `wrong_language` for a manual check
 * **Unknown language** (no tag, no `whisper_url`, Whisper unsure or unreachable): the book is **not** rejected. Audio files rarely carry a language tag, so treating unknown as wrong would delete every book whenever Whisper is unavailable. `''` in `allowed_languages` is therefore not needed for audiobooks
 
 ## Quality Upgrade Control

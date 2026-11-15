@@ -59,6 +59,8 @@ limit = 0  # 0 = no limit
 
 Import from public or authenticated Trakt user lists.
 
+> Note: Trakt currently requires a paid account (Trakt VIP) for API access (the client ID/secret under General settings).
+
 **Types:**
 * `traktpublicmovielist` - User movie lists
 * `traktpublicshowlist` - User TV show lists
@@ -105,6 +107,8 @@ trakt_listtype = "show"
 ### 3. Trakt Trending/Popular/Anticipated
 
 Import from Trakt's automated lists.
+
+> Note: Trakt currently requires a paid account (Trakt VIP) for API access.
 
 **Types:**
 * **Movies:**
@@ -404,7 +408,18 @@ search_specials = false    # also search season 0
 ignore_runtime = false
 ```
 
-Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/api/admin/seriesconfig`) edits these files.
+An optional `[global]` table sets defaults for every entry of the file that doesn't set the field itself:
+
+```toml
+[global]
+identifiedby = "date"   # default for identifiedby
+search = true           # false = every series defaults to dont_search = true
+upgrade = true          # false = every series defaults to dont_upgrade = true
+```
+
+A value in the entry always wins, also `dont_search = false` against `search = false`.
+
+Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/api/admin/seriesconfig`) edits these files: **File defaults** above each file's series sets `[global]`, values that come from it are marked, and saves only the fields an entry sets, so untouched series keep following `[global]`.
 
 **Series from a website (`source = "scraper"`):**
 

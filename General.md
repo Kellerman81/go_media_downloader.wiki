@@ -130,7 +130,7 @@ Define which sources take precedence (first in array has highest priority):
 |---|---|---|
 | TMDb | https://www.themoviedb.org/settings/api | Free — requires account |
 | OMDb | https://www.omdbapi.com/apikey.aspx | Free tier: 1,000 req/day |
-| Trakt | https://trakt.tv/oauth/applications/new | Free — create an application, use `http://localhost:9090/` as redirect URI |
+| Trakt | https://trakt.tv/oauth/applications/new | **Paid account (Trakt VIP) currently required** for API access — create an application, use `http://localhost:9090/` as redirect URI |
 | TVDB | https://thetvdb.com/api-information | Free — requires account only for lists |
 | Last.fm | https://www.last.fm/api/account/create | Free — requires account |
 | AcoustID | https://acoustid.org/api-key | Free — requires account; used with fpcalc for audio fingerprinting |

@@ -36,23 +36,25 @@ The sidebar groups the pages into:
 ### Management
 * **Queue**, **Scheduler**, **Stats**, **Statistics Dashboard**
 * **Wanted**, **Calendar**
-* **Add Movies / Series / Books / Audiobooks / Music**
+* **Add Media** (one tab per configured media type)
 * **Job Management**, **Debug Statistics**, **Database Maintenance**
 * **Search & Download**, **Notification Test**, **Log Viewer**
 * **Feed Parser**, **Folder Organizer**
 * **Test Parsing**, **Test Metadata**, **Trakt Authenticate**, **Test Naming**
 
 ### Match Tester (BETA)
-* **Album**, **Movie**, **Series**, **Book** match testers
+* **Match Tester** for all media configs (music and audiobooks, movies, series, books)
 
 ### Tools
 * **Media Cleanup**, **Missing Episodes**, **Log Analysis**
 * **Storage Health**, **Service Health**, **API Testing**
-* **Quality Reorder**, **Regex Tester**, **Naming Generator**, **Cron Generator**
+* **Quality Reorder**, **Quality Priorities**, **Regex Tester**, **Naming Generator**, **Cron Generator**
 
 ## Dashboard
 
 **Location:** `/api/admin`
+
+![Dashboard](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/dashboard.png)
 
 * **Getting started** checklist: download client, indexer, paths, add media, and optionally lists and notifications. It shrinks to a one-line "Setup complete" banner once the required steps are done.
 * **Library cards**: movies (total, missing, with files), episodes, and albums, books and audiobooks when those media types are configured; the queue with running jobs. The cards refresh automatically.
@@ -62,6 +64,8 @@ The sidebar groups the pages into:
 ## Setup Wizard
 
 **Location:** `/api/admin/wizard`
+
+![Setup Wizard](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/setup-wizard.png)
 
 Guides through a first configuration in seven optional steps:
 
@@ -79,7 +83,9 @@ While the configuration still contains only the initial placeholders, `/api/admi
 
 ### Add Media
 
-**Location:** `/api/admin/metadata-search/{movies,series,books,audiobooks,music}`
+**Location:** `/api/admin/metadata-search?type={movies,series,books,audiobooks,music}`
+
+One page with a tab for each media type that has a media group; without `type` the first tab opens.
 
 * **Movies / Series**: search by title, choose list and quality profile, add. A **Manual Entry** form adds items by ID.
 * **Books / Audiobooks**: tabs *Single*, *Full Author*, *Selected* and *Manual Entry*. Searches OpenLibrary (and Goodreads when configured).
@@ -91,13 +97,65 @@ The list dropdowns show the lists of the configured media groups. Adding an item
 
 **Location:** `/api/admin/wanted`
 
+![Wanted](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/wanted.png)
+
 Everything that is still missing - one tab per type (Movies, Episodes, Albums, Books, Audiobooks) with a count badge. Each tab has a text search, a **media group** filter and a **list** filter, and is paginated. **Search** on a row starts a search for that item. Lists that are disabled or not used by any media group are marked. Upgrade candidates are shown in Statistics → Library Quality.
+
+### Library
+**Location:** `/api/admin/library`
+
+![Library](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-movies.png)
+
+![Series group](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-series.png)
+
+![Audiobook group](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-audiobooks.png)
+
+
+Browse the entries of each media group (one tab per group from the config):
+
+* **Views:** covers, covers with the description below them, or a list with descriptions. Series groups also have an **episode view**: every episode on its own (series, SxxEyy, title, air date, plot) instead of grouped by series, with the same search (series name, episode title and plot), filters and sorts; ▶ plays the episode and then the following ones of the page, and clicking the row opens the series. Search titles, artists, authors and plots/descriptions; filter by *All*, *Missing*, *Downloaded* (the page opens with it) or *Metadata incomplete* (no title, no year or no description for movies; no title or artist for albums; no title, author or description for audiobooks); a second row filters by list (when the group has several), resolution of the files (movies and series), genre (the 100 most common) and a year range; sort by title, recently added, last downloaded (newest download in the history), last file added, year or random (a shuffle that stays the same while you page through; reload the page for a new one); 48 entries per page. **Random** opens a random entry that matches the current search and filter. Entries whose metadata has no title show their folder name in italics and sort last.
+* **Select:** switches the grid to selection mode: click entries (or *Select all on this page*; the selection stays while paging and filtering), then **Search**, **Refresh metadata**, **Delete entries** or **Delete with files** for all of them; the actions run one after the other.
+* **Detail dialog:** click an entry for its cover, description and status (the address gets `#movie/12` etc., so reloading, bookmarks and the back button work), plus tabs for **Files** and **History** (series: **Episodes** with a frame of the episode file as thumbnail and their own search button). Below the actions, links to the entry on the metadata sites, like in the calendar: IMDb, TMDB, Trakt and the movie's website; IMDb, TheTVDB, Trakt and the scraped site (*Source*) for series, plus a source link per scraped episode; MusicBrainz, Discogs, Deezer, Apple Music and Last.fm for albums; Audible (store of the group's `audible_region`) and Goodreads for audiobooks; Open Library and Goodreads for books. Movies and series on your Plex or Jellyfin server get **Open in Plex/Jellyfin** buttons. The episode list follows the grid's filter (e.g. only downloaded episodes), with a *Show all episodes* link.
+* **Actions:** **Search** (series: search missing episodes), **Refresh metadata**, **Delete entry** (files on disk are kept) and **Delete entry and files** (deletes the files on disk too, after a confirmation; if a file can't be deleted, the entry is kept). Each episode and each file row has the same two buttons: remove the row only, or delete it together with its files on disk.
+* **Edit:** the **Edit** tab shows the list entry and its metadata row (e.g. `movies` and `dbmovies`) in the database browser's forms and saves them in place; the pencil button of an episode edits `serie_episodes` and `dbserie_episodes`.
+* **Player:** **Play** (or the play button of a file or episode) opens the player as a bar at the bottom of the page. It keeps playing when you close the details and while you browse the library, including switching between the group tabs (leaving the Library page stops it). Videos open big; the expand button shrinks the player to a small picture in the bar (and back). The chapters and the playlist are hidden until you show them with their buttons (🔖 chapters, ☰ playlist; each only appears when there is something to show), which also makes the player big. Files the browser can play (MP4/WebM with H.264/VP9, MP3, FLAC, M4A/M4B, OGG, Opus, WAV) play as they are; MKV/AVI with H.264 are repackaged, everything else is converted with ffmpeg. The quality list offers `player_video_profiles` (`name|height|video kbit/s|audio kbit/s`) for video and `player_audio_bitrates` for music and audiobooks; at most `player_max_transcodes` conversions run at once. Converted audio is streamed as MP3. iPhones, iPads and Safari get converted video as HLS (4-second segments written to `cache/hls` next to the cover cache, removed when the player closes or after 3 idle minutes), because Apple's browsers can't play a converted stream directly. Repackaged and converted streams get the player's own controls (play/pause, position over the full length, volume, full screen); converted video is fed to the browser by the player itself (Media Source Extensions), so everything received counts as buffered: up to 2 minutes ahead (then the server's conversion waits) and 60 s behind. Jumps within that are instant; a jump up to 30 s past it waits up to 8 s for the stream; only jumps further away restart the conversion at that point. A repackaged stream that starts in the middle of the file begins at the keyframe before that point (with its audio, so picture and sound stay in sync) and the player starts at the exact point. If a stream breaks off - e.g. a reverse proxy closes the connection during a long pause - the player plays what it has and then restarts the stream where it is; pressing play after a long pause does the same. **−10 s / +10 s** buttons work for every file. The player starts as soon as the browser can play and keeps buffering while it plays; when the stream runs dry it pauses with *Buffering…* until some seconds are there again (video 15 s, audio 5 s, at most 8 s waiting), instead of stuttering; the toolbar shows how much is buffered ahead. The quality list shows the bitrate of each quality and marks it for your connection: **★ best without stalls**, **✓** fits, **⚠ needs a faster connection**, or **⚠ server converts at 0.7×** when the server's last conversion of that quality (for a source of the same size) was slower than real time. The connection is measured with a short download (about 2 seconds) when the player opens, at most every 30 minutes. On the server, ffmpeg converts up to 64 MB ahead of the connection, so a slow moment of the network doesn't stall the conversion. Next to the quality list the player shows how the file is played and the picture size actually received. **Audio tracks and subtitles:** files with several audio tracks get an audio list (another track than the first repackages the file); the subtitle list offers the subtitles in the file and subtitle files next to it (`.srt`, `.vtt`, `.ass`, `.ssa` named like the video, e.g. `Movie.en.srt` or `Movie.de.forced.srt`, in a `Subs` folder or `Subs/<video name>/`, and any subtitle file in a folder with only this video; non-UTF-8 files are read as Windows-1252). Text subtitles are shown over the video; subtitles in a file are read once (all of them in one pass, which reads the whole file) and kept in `cache/subs` next to the cover cache. Picture subtitles (Blu-ray PGS, DVD) are burned into a converted stream. The last chosen audio and subtitle language is used for the next file; forced subtitles in the audio's language are switched on by themselves. Albums and audiobooks play their files as a playlist, and the next file is loaded before the current one ends, so it starts without a gap; music has **shuffle** and **repeat** (off, all, this track). Audiobooks have a **speed** (0.75–2×) and a **sleep timer** (15–60 minutes, end of chapter, end of part); a multi-part audiobook gets one timeline across all its parts with the book's chapters. Media keys, the lock screen and the system media controls show the title and cover and control the player. Keys: Space play/pause, ←/→ 10 seconds, N/P next/previous, M mute, F full screen. With `player_hwaccel = vaapi` (Intel/AMD) or `qsv` (Intel Quick Sync) the GPU encodes converted video (device `player_hwaccel_device`, default `/dev/dri/renderD128`; in Docker pass the device into the container and give the container user access to its group). If the GPU encoder fails, the stream is converted by the CPU and the GPU is tried again after 10 minutes. and the position of movies, episodes and audiobooks is remembered in the browser. Closing the player or the dialog stops the conversion.
+* **Covers** are loaded once from TMDb, TheTVDB and the music and book providers and kept in `cover_cache_dir` (general settings, default `./cache/covers`). In Docker, map that folder to a volume so the cache survives updates. Albums, audiobooks and books without a loadable cover take the image in the folder of their first file (`cover`, `folder`, `front`, … `.jpg/.png/.webp`) or the picture embedded in its tags. Movies and series without a loadable cover are looked up on your Plex or Jellyfin server when `movie_meta_source_plex`/`_jellyfin` (`serie_meta_source_*` for series) is on (the server token is only used for the download, never stored); as a last resort they get a frame of a downloaded file. A failed download is retried after an hour. Entries without any cover show a placeholder.
+
+![Library detail dialog](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-movie-detail.png)
+
+![Series detail with episodes](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-series-detail.png)
+
+![Player bar playing an album](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-music-player.png)
 
 ### Calendar
 
 **Location:** `/api/admin/calendar`
 
-Month and day view of releases of movies, series episodes, albums and audiobooks. **Export to Calendar (iCal)** downloads `media_calendar.ics` with the events from 30 days back to 180 days ahead. The export needs the login session, so calendar apps cannot subscribe to the URL directly - download the file from the browser.
+![Calendar](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/calendar.png)
+
+Release dates of the movies, series episodes, albums and audiobooks in your lists, as **Month**, **Week** or **Agenda** (60 days, starting a week back).
+
+* **‹ Today ›** moves through the periods; the type buttons (only for configured media types), **Only missing**, the **media group** and the **genre** select filter the events. The address bar keeps the current view and filters, so it can be bookmarked.
+* An item that is in several lists is shown once, with all its lists. Several episodes of one series on the same day are shown as one line (*series ×3*) that opens on click.
+* Colours: green downloaded, yellow monitored, grey not monitored, red **overdue** (released, monitored and still missing). Items whose file arrived in the last 24 hours are marked *New* (★ in the month view). **Search overdue (N)** searches every overdue item of the shown period one after the other; the **+N more** list of a day has the same button for that day.
+* Click an event for details: cover (from the Library's cover cache, with its fallbacks), a frame of the file for downloaded episodes, **Play** (opens the Library's player bar at the bottom; it keeps playing while you move through the calendar), **Open in Library**, a search for missing items, and links to IMDb, TMDB, TheTVDB, Trakt, the movie website, the scraped source page, MusicBrainz, Discogs, Audible, Goodreads and more (the same links as in the Library). **+N more** in the month view lists the rest of the day with the same filters.
+* **Download .ics** downloads exactly what is displayed - the shown period, type and missing filter - as an iCalendar file (`media-calendar-<type>-<from>_<to>.ics`, all-day events). The download needs the login session, so calendar apps cannot subscribe to the URL directly.
+
+### Users and Requests
+
+**Location:** `/api/admin/users` and `/api/admin/requests`
+
+Accounts besides the built-in `admin` login. Each account gets a role and the media groups it may see:
+* **user** - view and play
+* **searchinguser** - view, play and search
+* **requestinguser** - view, play and request media: added titles go to the group's default list and are not searched until an admin approves them
+* **admin** - everything
+
+![Users](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/users.png)
+
+**Requests** lists the titles requesting users added. **Approve** lets the title be searched (the list - within the same media group - and the quality profile can be changed first); **Reject** removes it.
+
+![Requests](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/requests.png)
 
 ### Search & Download
 
@@ -115,6 +173,8 @@ Finds gaps in series by season, series status, specials and age window; can star
 
 **Location:** `/api/admin/config/<type>`
 
+![Indexer configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-indexers.png)
+
 Forms for every configuration section (General, IMDB, Media, Downloader, Lists, Indexers, Paths, Notifications, Regex, Quality, Scheduler). Each field shows the description from the configuration; saving writes `config.toml`; download clients and indexers are reloaded right away.
 
 **Templates:** the Downloader, Indexers, Notifications and Lists pages have a **Template** dropdown that pre-fills type, URL and default port for a service (all download clients, Newznab/Torznab/Jackett/Prowlarr/NZBHydra2 and others, about 20 notification services, Trakt/Plex/Jellyfin/Rotten Tomatoes/Letterboxd/IMDB lists). Fields you still have to fill in (host, API key, credentials) are highlighted.
@@ -126,7 +186,7 @@ Forms for every configuration section (General, IMDB, Media, Downloader, Lists, 
 * **Lists** - fetches Trakt lists, checks Plex/Jellyfin watchlist access, the IMDB CSV file, Rotten Tomatoes/Letterboxd URLs
 * **Paths** - shows whether the folder exists and is readable/writable
 
-**Series Config** (`/api/admin/seriesconfig`): pick a series TOML file from the config folder and add, edit or delete its entries, with a helper for scraper settings.
+**Series Config** (`/api/admin/seriesconfig`): pick a manual config file (series, audiobooks, music, books) from the config folder and add, edit or delete its entries, with a helper for scraper settings. **New file** creates an empty file of a chosen kind in the config folder; it is listed right away, and a hint shows how to import it (a list of type `seriesconfig`/`audiobookconfig`/`musicconfig`/`bookconfig` with `manual_config_file = './config/<file>'`). The list config's *Manual Config File Path* field suggests the existing files.
 
 ## Monitoring
 
@@ -139,6 +199,8 @@ Forms for every configuration section (General, IMDB, Media, Downloader, Lists, 
 ### Statistics Dashboard
 
 **Location:** `/api/admin/statistics`
+
+![Statistics](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/statistics.png)
 
 * **Library breakdown** - summary cards and details per configured media type, storage and system
 * **Activity & library health**
@@ -206,6 +268,8 @@ Generate and validate cron expressions for task scheduling.
 0 30 9 * * 1,3,5   # Monday, Wednesday, Friday at 9:30 AM
 ```
 
+**From the config:** every *Cron Schedule* field on the Scheduler config page has a wand button that opens the generator in an overlay, started from the field's current expression. **Use this value** writes the result back into the field (save the form to keep it).
+
 **API Endpoint:**
 * `POST /api/admin/crongen/validate` - Validate cron expression
 
@@ -213,17 +277,15 @@ Generate and validate cron expressions for task scheduling.
 
 **Location:** `/api/admin/naming-generator`
 
-Advanced template generator for file naming and notifications.
+Builds and checks the Go templates for file and folder names and for notification messages:
 
-**Data Types:**
+* Choose what the template is for, start from an example or an empty editor, and click fields in the **Fields** panel (searchable, grouped by category) to insert them at the cursor.
+* While you type, the template is checked (syntax and field names, with suggestions for misspelled fields) and rendered with sample data.
+* **Copy** puts the template on the clipboard for the config.
 
-**Parser Type** - For media file naming templates:
-* Used in media group `naming` configuration
-* Generates file and folder names
+**Template types:** Movies, Series, Music, Books, Audiobooks (the `naming` of a media group) and Notification (title and message of a media group notification). The type filters the Fields panel to the data that media type fills, and the examples are grouped by type. Every type has at least one example; the music and audiobook examples are the letter/artist and letter/author layouts.
 
-**Notification Type** - For notification messages:
-* Used in media group notification configuration
-* Generates notification content
+**From the config:** the *File Naming Template* of a media group and the *Notification Title/Message Template* fields have a wand button that opens the generator in an overlay, set to the media type of the group and started from the field's template. **Use this value** writes the result back into the field. **Open as page** opens the same state in a new tab.
 
 **Available Fields (Movies):**
 * `{{.Dbmovie.Title}}` - Movie title
@@ -445,7 +507,7 @@ Look up one title at a provider and see the returned fields - to check API keys 
 
 **Location:** `/api/admin/traktauth`
 
-Connects the application to your Trakt account (needed for private lists and removing entries from lists):
+Connects the application to your Trakt account (needed for private lists and removing entries from lists). Note: Trakt currently requires a paid account (Trakt VIP) for API access.
 
 1. **Get authorization URL** and open it, approve access on Trakt
 2. Paste the code and **store** it - the token is saved in `config/trakt_token.json`
@@ -455,9 +517,9 @@ API: `GET /api/trakt/authorize`, `GET /api/trakt/token/:code`, `GET /api/trakt/u
 
 ### 8. Match Tester (BETA)
 
-**Location:** `/api/admin/matchtester?kind=album|movie|serie|book`
+**Location:** `/api/admin/matchtester`
 
-Runs the import matcher **read-only** over the folders of an import path (`data_import`) or a `move_unprocessed` reason folder. For each entry it shows every candidate (database and providers) with its match distance, the rename plan and the quality decision. Select entries and a candidate to organize them. Album folders (music, audiobooks) are one entry each; movie, series and book folders get one entry per media file. Folders are tested a page at a time.
+Choose any media config (grouped by type); the type of the config decides which matcher runs. Runs the import matcher **read-only** over the folders of an import path (`data_import`) or a `move_unprocessed` reason folder. For each entry it shows every candidate (database and providers) with its match distance, the rename plan and the quality decision. Select entries and a candidate to organize them. Album folders (music, audiobooks) are one entry each; movie, series and book folders get one entry per media file. Folders are tested a page at a time.
 
 ### 9. Feed Parser
 
@@ -475,7 +537,13 @@ Organize one folder by hand with a media group and path templates, optional runt
 
 **Location:** `/api/admin/regex-tester`
 
-Test a release name against the regex configurations, the quality patterns or the global scan patterns.
+Paste a release or file name; the results update while you type:
+
+* **Regex configs**: for each regex config (and the quality profiles using it), whether a search would accept the name: at least one required pattern must match and no rejected pattern may match. The matching pattern and the matched text are shown. Patterns are tested as written, so they are case-sensitive unless they start with `(?i)`.
+* **Qualities**: which resolution, source, codec, audio and audio format entries match, by their strings (whole words) or their regex.
+* **Parser patterns**: what the parser's own patterns find (season, episode, identifier, date, year, audio, IMDb and TVDB IDs).
+
+**Show non-matching** also lists every pattern that doesn't match. The complete parse of a name is on **Test Parsing**.
 
 ### 12. Notification Test
 
@@ -499,11 +567,15 @@ Test the API key, run quick actions (debug stats, queue, configurations, databas
 
 **Location:** `/api/admin/jobmanagement`
 
+![Job Management](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/jobs.png)
+
 Start a job by hand: choose the **media group** (movies, series, music, books, audiobooks), the **job type** - only the jobs that exist for that media type are offered (e.g. `data`, `feeds`, missing/upgrade searches, RSS, metadata refresh, `checkmissing`, `checkreachedflag`, `clearhistory`) - and optionally a **list** from the dropdown of the group's lists. **Start Job** puts it into the queue.
 
 ## Database Management
 
 **Location:** `/api/admin/database/<table>` (table dropdown in the sidebar)
+
+![Database table](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/database-table.png)
 
 * Paged table of every database table with per-table filters (e.g. title, year, list, quality, download state)
 * **Add Record**, **Edit Record** and **Delete** per row

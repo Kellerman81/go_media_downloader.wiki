@@ -1,5 +1,7 @@
 Welcome to the go_media_downloader wiki!
 
+![Library of the web interface](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-movies.png)
+
 ## Getting Started
 
 **New users:** Start with the **[Installation Guide](https://github.com/Kellerman81/go_media_downloader/wiki/Install)** for step-by-step setup instructions for Windows, Linux, or Docker.

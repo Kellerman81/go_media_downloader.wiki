@@ -57,6 +57,7 @@ Before you start, obtain free API keys from:
    - Free tier: 1,000 requests/day
 
 3. **Trakt** - Optional (for Trakt lists)
+   - Trakt currently requires a paid account (Trakt VIP) for API access
    - Create app at https://trakt.tv/oauth/applications
    - Get Client ID and Client Secret
 

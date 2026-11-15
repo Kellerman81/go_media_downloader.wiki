@@ -210,6 +210,12 @@ These settings apply to music and audiobook media types and control audio format
 
 Custom priority reordering rules for specific quality characteristics. Use this to override default priority calculations.
 
+The **Quality Priorities** page of the web interface (`/api/admin/quality-priorities`) writes these rules for you: drag the entries of a profile into the order you want.
+
+![Quality Priorities for a video profile](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/quality-priorities.png)
+
+![Quality Priorities for a music profile](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/quality-priorities-music.png)
+
 **General Advice:**
 * Check `/api/quality/{name}/{config}` API endpoint for your effective priorities
 * Look into `schema/db/000001_initialize.up.sql` at the end for qualities, their names, and default priorities

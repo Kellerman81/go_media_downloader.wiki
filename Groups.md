@@ -2,6 +2,10 @@
 
 Media groups define separate collections of movies or TV series with their own quality settings, paths, lists, and automation rules. You can create multiple groups for different purposes (e.g., English movies, German movies, anime series).
 
+In the web interface: **Configuration → Media** (`/api/admin/config/media`).
+
+![Media configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-media.png)
+
 ## General Parameters
 
 All media groups require these core parameters:

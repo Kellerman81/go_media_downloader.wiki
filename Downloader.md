@@ -4,6 +4,10 @@ Downloaders are the clients that handle the actual downloads. go_media_downloade
 
 Releases are sent to the client **as a URL** (the indexer's download link or the magnet link) - the client fetches the file itself. Only the `drone` type downloads the NZB/torrent file into a folder.
 
+In the web interface: **Configuration → Downloader** (`/api/admin/config/downloader`), with templates and a connection test.
+
+![Downloader configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-downloader.png)
+
 ## General Parameters
 
 | Parameter | Description |
