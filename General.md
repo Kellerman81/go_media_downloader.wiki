@@ -2,6 +2,8 @@
 
 General settings control application behavior, logging, workers, metadata sources, and external API integration.
 
+On the **General** configuration page, the services have a **Test** button next to their field: it tries the service with the values in the form, also before saving (API keys of TMDb, OMDb, Trakt (client ID; the secret is checked when authorizing), Last.fm, AcoustID, Discogs, TheAudioDB, Comic Vine, Goodreads, OpenSubtitles (with user and password: a login), IGDB, TheGamesDB, ScreenScraper; Plex, Jellyfin and Emby with their tokens; the Headless Chrome, Whisper, photo AI and karaoke separation services). **upload_dir** has a folder browser.
+
 ## General Section
 
 Application-wide settings for web interface, logging, workers, and performance.
@@ -10,7 +12,11 @@ Application-wide settings for web interface, logging, workers, and performance.
 
 * **webport**: Port for web interface and API (as string, e.g., `"9090"`)
 * **webapikey**: API authentication key for all API endpoints
-* **web_portal_enabled**: Enable/disable web interface (default: `false`)
+* **web_portal_enabled**: Serve the web interface (default: `true`). `false`: no web page at all (login, admin and end-user pages, share links, `/static`); only the REST API (`/api/movies`, `/api/series`, ..., `/api/queue`), the app endpoints (Jellyfin, Subsonic, WebDAV, OPDS, DLNA) and Swagger answer. Turn it back on in `config.toml`; a change applies at once
+* **public_url**: The address the web interface is reached at from outside, e.g. `https://media.example.org`, behind a reverse proxy with its path (`https://example.org/media`). Links in mails and push messages use it (sign in, the page of a message). Empty: the address the web interface was last reached at by a signed-in account (`X-Forwarded-Proto` and `X-Forwarded-Host` of a reverse proxy are honoured, a path prefix isn't); until then mails go out without links. The sign-in page's *Forgot password?* never sets it: a forged `Host` header can't put another address into reset mails.
+* **registration_enabled**: Offer **Request an account** on the login page (default: `false`); needs `user_mail_notification`, since the login goes out by mail - see [Web](Web#my-account).
+* **password_min_length**: Shortest password a web account may set (default: `10`; less than 8 counts as 8). Checked when a password is set or changed - on the Users page, under My Account and for new accounts; existing passwords keep working.
+* **password_char_classes**: How many of the four kinds of characters a password needs - lowercase letters, uppercase letters, digits, other characters (default: `3`, "3 of 4"; `1` = any password of the minimum length). Letters of every script count (ä, Ö, …).
 
 ### HTTP
 
@@ -53,6 +59,7 @@ Control parallel processing for different task types:
 * **searcher_size**: Initial buffer size for search results (default: `5000`)
 * **move_buffer_size_kb**: File copy/move buffer size in KB (default: `1024`)
 * **use_file_buffer_copy**: Enable buffered file copying (default: `false`)
+* **min_free_space_gb**: Free space in GB the library drives keep: no release is sent to the download client while the first data path of its media group has less, and no file is copied into the library when less would remain (moves on the same drive always run). Default: `0` (no check)
 
 ### Scheduler
 
@@ -70,13 +77,16 @@ Control parallel processing for different task types:
 
 ### Indexer Behavior
 
-* **failed_indexer_block_time**: Minutes to block indexer after error (default: `5`)
+* **failed_indexer_block_time**: Minutes an indexer is skipped after it failed (default: `5`). A search or RSS request that errors (connection, server error, bad answer) blocks it; *no results*, rate limits (the indexer's own wait) and cancelled searches don't. The blocks are in the database table `indexer_fails`.
 
 ### Parsing
 
 * **disable_parser_string_match**: Use regex-only parsing instead of string matching (default: `false`)
 
 ## Metadata Sources
+
+* **certification_country**: Country whose age ratings movies and series get from TMDb (two letters: `DE` FSK, `US`, `GB`, `FR`, …); without one there, the US rating. They are fetched in the background (job FillAgeRatings, every 6 hours, needs a TMDb key) and with each movie metadata refresh, show in the Library details and drive the accounts' age limit ([Web](Web#users-and-requests)). Changing it fetches all again. Default: `US`
+* **age_limit_show_unrated**: Accounts with an age limit also see titles without a known rating. Default: `false`
 
 Configure which metadata APIs to use for movies and TV series.
 
@@ -104,6 +114,13 @@ Enable/disable alternate title lookups:
 * **serie_meta_source_trakt**: Use Trakt for series (has episode runtime, recommended)
 * **serie_alternate_title_meta_source_imdb**: IMDB alternate titles for series
 * **serie_alternate_title_meta_source_trakt**: Trakt alternate titles for series
+* **serie_meta_source_plex**: Use your Plex server (`plex_server_url`, `plex_token`) for series and episodes - only series in your Plex libraries, matched by TVDB, IMDb or TMDb ID; episode titles, plots and air dates fill gaps the other sources leave (e.g. plots in your library language). Default: `false`
+* **serie_meta_source_jellyfin**: The same with your Jellyfin server (`jellyfin_server_url`, `jellyfin_token`). Default: `false`
+* **emby_server_url**, **emby_token**: An Emby server (and API key) told about imports
+* **refresh_media_servers**: After files were organized, the Plex, Jellyfin and Emby servers above scan them: Plex the section holding the folder (only that folder when a section's folder matches, else every section of the type), Jellyfin and Emby the new files' folders. Imports within a minute go together. Default: `false`
+* **media_server_path_map**: When the media servers see the library under other paths (Docker), `"app path=server path"` entries, e.g. `["/data2=/mnt/archive"]`; the longest matching prefix counts. Default: `[]`
+* **plex_path_map**, **jellyfin_path_map**, **emby_path_map**: The same entries for one server only, when it sees the library under other paths than the others. When set, `media_server_path_map` doesn't apply to that server. Default: `[]` (`media_server_path_map`)
+* **movie_meta_source_jellyfin**: Use your Jellyfin server for movies (only movies in its libraries, matched by IMDb or TMDb ID). Default: `false`
 
 ### Source Priority
 
@@ -112,6 +129,7 @@ Define which sources take precedence (first in array has highest priority):
 * **movie_meta_source_priority**: Priority for movie metadata (e.g., `["imdb", "tmdb", "trakt"]`)
 * **movie_parse_meta_source_priority**: Priority for file parsing (e.g., `["imdb", "tmdb"]`)
 * **movie_rss_meta_source_priority**: Priority for RSS scanning (keep minimal for speed, e.g., `["imdb"]`)
+* **serie_meta_source_priority**: Priority for series metadata: `tvdb`, `tvmaze`, `tmdb`, `trakt`, `plex`, `jellyfin`. The first source that delivers data may overwrite stored fields on a refresh, later ones only fill empty fields; episodes are listed by TVDB when it's in the list. `tmdb`, `trakt`, `plex` and `jellyfin` also need their `serie_meta_source_*` switch. Default: `["tvdb", "tvmaze", "tmdb", "trakt"]`
 
 ### Music Metadata Sources
 
@@ -149,7 +167,8 @@ Define which sources take precedence (first in array has highest priority):
 #### Movie / TV
 
 * **omdb_apikey**: Your OMDB API key (get from https://www.omdbapi.com)
-* **themoviedb_apikey**: Your TMDB API key (get from https://www.themoviedb.org)
+* **theporndb_apikey**: API token of [ThePornDB](https://theporndb.net) (free account, *API Tokens* page). Used only by series with `source = "theporndb"` (see [Lists](Lists)); **Test** checks it.
+* **themoviedb_apikey**: Your TMDB credential from https://www.themoviedb.org/settings/api: either the **API Read Access Token** (the long `eyJ...` one) or the short **API Key**; both work for metadata, covers and the popular/discover lists. Syncing TMDB lists (`list_sync`, Authorize with TMDB) needs the API Read Access Token.
 * **trakt_client_id**: Trakt API client ID
 * **trakt_client_secret**: Trakt API client secret
 * **trakt_redirect_url**: Redirect URL registered with your Trakt application (e.g., `"http://localhost:9090/"`)
@@ -164,6 +183,8 @@ Define which sources take precedence (first in array has highest priority):
 * **acoustid_apikey**: AcoustID API key for audio fingerprint lookups (get from https://acoustid.org/api-key)
 * **lastfm_apikey**: Last.fm API key for charts and music metadata (get from https://www.last.fm/api/account/create)
 * **theaudiodb_api_key**: TheAudioDB API key (leave empty to use the free public key)
+* **opensubtitles_api_key**: API key of an OpenSubtitles.com API consumer. With it, imported movies and episodes of media groups with `subtitle_languages` get the missing subtitles (the one timed for the file by its hash first, then not for the hearing impaired, then the most downloaded), saved as `NAME.LANGUAGE.srt`. Without a login 5 downloads a day
+* **opensubtitles_user**, **opensubtitles_password**: OpenSubtitles.com account, for more downloads per day (optional)
 
 ### API Rate Limiting
 
@@ -350,6 +371,8 @@ Tracks that already carry a language tag are never sent to the service. If the s
 
 In testing on real library files (English and German, tagged and untagged, including a file with a German and an English track), all tracks were identified correctly, with a typical confidence of 0.85-0.99.
 
+The same service also writes **lyrics in time** for the player's karaoke mode when a track has no `.lrc` file, no lyrics tag with times and none on LRCLIB (see [Karaoke](#karaoke)). With `audio_language_source = "whisper"` on a path, Whisper decides the language of every track, not only untagged ones (see [Path](Path#audio-language-filtering)).
+
 ### Headless Chrome (chart pages)
 
 * **headless_chrome_url**: Base URL of a headless Chrome with the browserless `/content` API, e.g. `"http://192.168.1.59:9222"` (default: empty = fetch directly)
@@ -375,6 +398,231 @@ In testing on real library files (English and German, tagged and untagged, inclu
   * Linux/macOS: Pre-installed
   * Windows: Built into Windows 10+ (`tar.exe` in `C:\Windows\System32\`)
 
+## Library and Player
+
+The Library page plays everything in the browser. Files the browser can play are sent as they are; others are converted on the fly with ffmpeg (next to `ffprobe_path`, or from PATH). See [Web](Web#library) for the page itself.
+
+### Covers and caches
+
+* **cover_cache_dir**: Folder for covers and posters (loaded once from TMDb, TheTVDB, the music and book providers, Plex or Jellyfin). Next to it live the other caches: `emulatorjs`, `scummvm` and `boxedwine` (browser game players), photo thumbnails, converted subtitles, karaoke instrumentals. In Docker map it to a volume. It can be emptied any time; everything is fetched or made again when needed. Default: `./cache/covers`
+
+**System → Cache Manager** lists these folders with their size and empties one at a time (the covers looked up on ScreenScraper are kept), and **Remove unused** deletes covers, thumbnails and subtitles nothing uses any more.
+
+### Video qualities
+
+* **player_video_profiles**: Qualities offered when a file can't be played as it is (MKV, AVI, …) or a lower bitrate is wanted, and the heights accounts may upscale to. One entry per quality: `name|height|video kbit/s|audio kbit/s`. The height is a maximum: smaller videos keep their size unless the account allows upscaling. Keep the names - accounts store the name of the quality they chose.
+  * Video bitrates for H.264, from good to very good: 4K 16000-45000, 1440p 9000-16000, 1080p 6000-20000, 720p 2000-5000, 480p 1000-2000, 360p 500-1000
+  * Audio: 96-128 kbit/s for small qualities, 160-192 for 720p/1080p, 256-320 for 4K
+  * The connection needs about video + audio bitrate plus 20 %
+  * Default: 15 qualities from `8K 80 Mbps|4320|80000|320` down to `360p|360|700|96`
+* **player_audio_bitrates**: Bitrates (kbit/s) offered for music and audiobooks; files the browser plays (MP3, FLAC, M4A, M4B, OGG, Opus, WAV) are sent as they are, others converted to AAC. Default: `[320, 192, 128, 64]`
+
+### Limits
+
+* **player_max_transcodes**: Simultaneous conversions; further requests are refused until one ends (direct playback doesn't count). Default: `2`
+* **player_max_bandwidth**: Total Mbit/s all player streams may use together, across all users (direct files, converted streams, HLS segments, the connection test). The player's connection test then measures what is left, so the quality list offers what plays without stalls. `0` = unlimited. Example: `40` for a 50 Mbit/s upload
+* **player_speedtest_minutes**: Minutes a browser keeps the measured connection speed (cookie) before the player measures again - laptops and phones change networks. Default: `30`
+
+### Encoding
+
+* **player_hwaccel**: Lets the GPU encode: `vaapi` (Intel and AMD), `qsv` (Intel Quick Sync), `nvenc` (NVIDIA) or `auto`: at the first conversion `nvenc`, `qsv` and `vaapi` are each tried with a tenth of a second of test video, the first that works is used and named in the log (until the test is done the CPU converts). The GPU only encodes; decoding, tone mapping, subtitles and scaling stay on the CPU, so every source works. In Docker pass the GPU in: `--device /dev/dri` for `vaapi` and `qsv`, the NVIDIA container runtime (`--runtime=nvidia`, on Unraid the Nvidia Driver plugin) for `nvenc`. If the GPU encoder fails, the player falls back to the CPU and tries the GPU again after 10 minutes. **Config Check** test-encodes with the chosen encoder (with `auto`: all of them) and reports what works. Default: `none`
+* **player_hwaccel_device**: Render device for `player_hwaccel` `vaapi` and `qsv` (`nvenc` doesn't use it); with several GPUs `renderD129` is usually the second. Default: `/dev/dri/renderD128`
+* **player_x264_preset**: Speed/quality of the CPU encoder: `ultrafast`, `superfast`, `veryfast`, `faster`, `fast`, `medium`, `slow`. Slower presets give a better picture at the same bitrate but need more CPU - if a quality no longer converts in real time, it stalls. Not used with `player_hwaccel`. Default: `veryfast`
+* **player_crf**: Constant quality (x264 CRF, 0-51, lower is better, 23 is x264's default); the quality's bitrate becomes an upper limit, so simple scenes need less data. `0` converts at the quality's fixed bitrate. Not used with `player_hwaccel`. Default: `0`
+* **player_threads**: Maximum threads per conversion; fewer leave CPU for other work but may not convert fast enough. `0` = automatic. Default: `0`
+* **player_throttle_seconds**: Converts this many seconds at full speed, then at 1.5 times the speed the video plays, so the lead grows back after a jump forward; the player reads at most 120 s ahead, which pauses the conversion in between - less CPU while watching, but seeking past the converted part restarts it. `0` = full speed. Needs ffmpeg 6.1 or newer. Default: `0`
+* **player_transcode_dir**: Folder for the temporary HLS segments (iPhone, iPad, Safari, Jellyfin apps); they go into its subfolder `gmd-hls`, emptied on every start. Use a local disk, not a network share or RAM disk. Empty: a folder `hls` next to `cover_cache_dir`
+* **player_disable_video_transcode**: Never convert video - files the browser can't play are only repackaged (video copied, audio converted). Saves CPU; videos in codecs the browser doesn't know won't play, and qualities and upscaling aren't offered. Default: `false`
+
+### Picture and sound
+
+* **player_tonemap**: Converted HDR video (HDR10, HLG) is tone mapped to SDR (BT.709), so it isn't dark and pale on normal screens. Needs an ffmpeg with zscale (libzimg); costs CPU. Default: `false`
+* **player_tonemap_algorithm**: `hable` keeps detail in highlights and shadows, `mobius` keeps colours closer to the source, `reinhard` is simple and bright, `clip` cuts everything above SDR. Default: `hable`
+* **player_deinterlace**: Interlaced video (TV recordings, DVDs) is deinterlaced when converted: `yadif`, `bwdif` (a little sharper, a little more CPU) or `off`. Default: `yadif`
+* **player_deinterlace_double**: Every field becomes a frame (50 instead of 25 fps): motion as smooth as on a TV, at twice the encoder work. Default: `false`
+* **player_downmix_boost**: Volume factor for surround (5.1, 7.1) mixed down to stereo, which is often quiet: `2` is twice as loud, `1` unchanged. Default: `1`
+* **player_upscale_sharpen**: Upscaled video (My Account → Playback) is always scaled with Lanczos; this adds a light unsharp mask against the softness. Costs a little CPU. Default: `false`
+
+Accounts choose their start quality (home network and internet), automatic quality, upscaling, preferred audio and subtitle languages and the look of subtitles (colour, size, position, burned in) on **My Account → Playback**.
+
+### Casting
+
+* **cast_url**: Scheme, host and port of the web server as a Chromecast or Apple TV reaches it. The player's Cast and AirPlay buttons hand the device URLs under this address (signed for one file, valid 12 hours). Empty: the address the web interface is opened with. Casting needs the web interface opened over HTTPS, and the device needs a certificate it trusts and a name it can resolve. Example: `"https://media.example.org"`. See [Apps](Apps#chromecast-and-airplay).
+
+### Karaoke
+
+For music the player has a karaoke mode (microphone button): the song without the singing, with the lyrics line by line in time.
+
+* **Vocals**: ffmpeg removes what is in the middle of the stereo mix at once - works for most studio recordings but leaves reverb and backing vocals (mono recordings can't be done this way).
+* **karaoke_separation_url**: With an AI separation service, the first karaoke play of a track also sends the song there; its instrumental is kept in the cache and used from then on (the player switches to it when ready). Any service works that takes `POST <url>` with the song as multipart field `file` and answers with the instrumental audio (WAV, FLAC or MP3). Example: `"http://192.168.1.10:9013/"`
+* **Lyrics**, the first that has them: an `.lrc` file next to the track, a lyrics tag with LRC times, LRCLIB's synced lyrics, Whisper (`whisper_url`) listening to the song; else the plain lyrics without times.
+
+#### Separation container (Demucs)
+
+The Compose file below builds a small service around [Demucs](https://github.com/facebookresearch/demucs) (htdemucs model) - Dockerfile and server are inside it, so it also works as an Unraid Compose Manager stack. The first build downloads about 2 GB. It runs on the CPU: a song takes about its length up to a few times that and 2-3 GB RAM, one song at a time. `http://<server-ip>:9013/health` answers `ok` when it runs.
+
+```yaml
+# Karaoke separation service for go_media_downloader (karaoke_separation_url).
+#
+# Self-contained: the Dockerfile and the server are in this file, so it
+# works as an Unraid Compose Manager stack (which keeps only this file) or
+# anywhere with: docker compose up -d --build
+# The first build downloads about 2 GB (PyTorch and the Demucs model).
+# Then set karaoke_separation_url = 'http://<server-ip>:9013/' in the
+# [general] config; http://<server-ip>:9013/health answers "ok".
+services:
+  karaoke-separator:
+    build:
+      context: .
+      dockerfile_inline: |
+        # syntax=docker/dockerfile:1
+        FROM python:3.11-slim
+
+        RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+
+        # Demucs 4.0.1 needs torchaudio < 2.1, hence torch 2.0.1 / Python 3.11.
+        RUN pip install --no-cache-dir torch==2.0.1 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cpu \
+         && pip install --no-cache-dir demucs==4.0.1 "numpy<2" soundfile fastapi==0.115.6 "uvicorn[standard]==0.34.0" python-multipart==0.0.20
+
+        # The model is part of the image: the first song doesn't wait for a download.
+        RUN python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+
+        WORKDIR /app
+        COPY <<'EOF' /app/server.py
+        """Karaoke separation service for go_media_downloader.
+
+        POST / (or /separate) with the song as multipart field "file" answers the
+        instrumental (vocals removed by Demucs) as FLAC. One song is separated at
+        a time; further requests wait. GET /health answers "ok".
+        """
+        import asyncio
+        import os
+        import shutil
+        import subprocess
+        import tempfile
+
+        from fastapi import FastAPI, File, HTTPException, UploadFile
+        from fastapi.responses import FileResponse, PlainTextResponse
+        from starlette.background import BackgroundTask
+
+        MODEL = os.environ.get("DEMUCS_MODEL", "htdemucs")
+        JOBS = os.environ.get("DEMUCS_JOBS", "0")  # 0: demucs' default
+        app = FastAPI(title="karaoke-separator")
+        lock = asyncio.Lock()
+
+
+        def separate(src: str, out: str) -> str:
+            cmd = ["python", "-m", "demucs", "--two-stems=vocals", "-n", MODEL, "--flac", "-o", out]
+            if JOBS != "0":
+                cmd += ["-j", JOBS]
+            run = subprocess.run(cmd + [src], capture_output=True, text=True)
+            if run.returncode != 0:
+                raise RuntimeError(run.stderr[-500:] or "demucs failed")
+            name = os.path.splitext(os.path.basename(src))[0]
+            result = os.path.join(out, MODEL, name, "no_vocals.flac")
+            if not os.path.exists(result):
+                raise RuntimeError("demucs wrote no instrumental")
+            return result
+
+
+        @app.get("/health", response_class=PlainTextResponse)
+        def health():
+            return "ok"
+
+
+        @app.post("/")
+        @app.post("/separate")
+        async def instrumental(file: UploadFile = File(...)):
+            work = tempfile.mkdtemp(prefix="karaoke-")
+            ext = os.path.splitext(file.filename or "")[1].lower() or ".audio"
+            src = os.path.join(work, "song" + ext)
+            with open(src, "wb") as f:
+                shutil.copyfileobj(file.file, f)
+            try:
+                async with lock:
+                    result = await asyncio.to_thread(separate, src, os.path.join(work, "out"))
+            except Exception as e:  # noqa: BLE001 - the caller gets the reason
+                shutil.rmtree(work, ignore_errors=True)
+                raise HTTPException(status_code=500, detail=str(e))
+            return FileResponse(result, media_type="audio/flac", filename="instrumental.flac",
+                                background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
+        EOF
+
+        EXPOSE 8000
+        CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
+    image: karaoke-separator
+    # Built here, never pulled (there is no such image on Docker Hub).
+    pull_policy: build
+    container_name: karaoke-separator
+    restart: unless-stopped
+    ports:
+      - "9013:8000"
+    environment:
+      # htdemucs is baked into the image; another model (e.g. htdemucs_ft:
+      # better, about 4x slower) is downloaded on first use.
+      DEMUCS_MODEL: htdemucs
+      # CPU threads for one song; 0 = Demucs' default.
+      DEMUCS_JOBS: "0"
+    # One song at a time needs 2-3 GB.
+    mem_limit: 4g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 1m
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+```
+
+Build and start it with `docker compose up -d --build`, then set `karaoke_separation_url = "http://<server-ip>:9013/"`.
+
+## Apps and Devices
+
+`serve_webdav`, `serve_jellyfin`, `serve_subsonic`, `serve_opds`, `serve_dlna`, `dlna_user`, `dlna_url` and `server_name` switch on access from apps and devices - see **[Apps](Apps)**.
+
+## Watched State
+
+* **suggestions_enabled**: Suggest movies and series to add that fit what the database has (Library Tasks → [Suggestions](Web#suggestions), job *Find Suggestions* daily). Default: `false`. The Library's *Suggested for you* row for the accounts doesn't need it: each account switches that on itself.
+* **watched_across_groups**: Marking a movie or episode watched or unwatched (or playing it to the end) does the same for that title in the other media groups that have it (e.g. `movie_EN` and `movie_DE`), for the account that watched it. Only the watched state is shared, not the position. This is every account's default; each can change it on My Account. Default: `false`
+* **watched_sync_user**: Account (`admin` for the built-in login) whose watched state is synced every 6 hours with Plex, Jellyfin and/or Trakt. Watched on one side is marked watched on the other; unwatching isn't passed on. Where a server stopped in a film is taken over when the account has no history of it. Movies match by IMDb/TMDb ID, episodes by the series' TVDB/IMDb ID and season/episode. Empty: no sync
+* **watched_sync_plex**: Sync with the Plex server of `plex_server_url`, as the account `plex_token` belongs to. Default: `false`
+* **watched_sync_jellyfin_user**: User on the Jellyfin server of `jellyfin_server_url` to sync with (`jellyfin_token` must be an API key). Empty: no Jellyfin sync
+* **watched_sync_emby_user**: User on the Emby server of `emby_server_url` to sync with (`emby_token` must be an API key). Empty: no Emby sync
+* **watched_sync_plex_direction** / **watched_sync_jellyfin_direction** / **watched_sync_emby_direction**: `both` (watched on one side becomes watched on the other), `import` (only from the server to here, including where it stopped in a film) or `export` (only from here to the server). Default: `both`
+* **watched_sync_trakt_direction**: Sync with the Trakt account authorized under Configuration: `both`, `import` (Trakt's history becomes watched here), `export` (what is watched here is added to Trakt's history, also titles Trakt doesn't list yet) or `off`. Trakt keeps no position in a film. Default: `off`
+
+## User Notifications
+
+* **user_mail_notification**: Name of a `[[notification]]` entry of type `sendmail`, `mailgun` or `sendgrid`. Accounts with an e-mail address (My Account) also get their messages by mail: a request approved or declined, a requested title downloaded, a reported file handled, an answer of the admin. The entry's sender is used. The mails are HTML with a text part, framed with the brand's icon, name and subtitle; their texts are templates, changed on Configuration → [Mail Templates](Web#mail-templates). Empty: messages only in the web interface (bell icon)
+* **user_push_notification**: Name of a `[[notification]]` entry of type `ntfy`, `pushover` or `telegram`. Accounts enter their own recipient (ntfy topic, Pushover user key or Telegram chat ID) on My Account and choose per event what is pushed; the entry's server, app token or bot is used. Empty: no push messages
+* **admin_contact_notifications**: Names of `[[notification]]` entries that pass on the messages accounts send the admin from My Account (reason and text). Every message is also kept in the **Inbox** (tab Messages). Example: `["pushover-admin"]`
+* **upload_dir**: Folder accounts with the upload feature put files of any kind in (My Account → Upload), each into `<upload_dir>/<account>/`. Nothing goes into the library by itself: the admin screens them in the **Inbox** (tab Uploads: download or delete; every file still there counts as open, also on the bell) and moves what he keeps into the media folders. In Docker map it to a volume; not one of the media folders. Default: empty (no uploads besides pictures)
+* **admin_upload_notifications**: Names of `[[notification]]` entries that tell the admin when an account uploaded files (once it paused for two minutes). Example: `["pushover-admin"]`
+
+## Photos and Games
+
+* Photos: `photo_scan_hours`, `photo_place_lookup`, `photo_ai_url` - see **[Photos](Photos)** (with the Immich machine-learning container)
+* Games: `game_scan_hours`, `igdb_client_id`, `igdb_client_secret`, `screenscraper_devid`, `screenscraper_devpassword`, `screenscraper_user`, `screenscraper_password`, `game_cover_lookups_per_day`, `thegamesdb_apikey` - see **[Games](Games)**
+* Comics: `comic_vine_apikey` - Comic Vine API key for comic series (manga come from AniList without a key) - see **[Comics](Comics)**
+
+## Branding
+
+The look of the pages (Configuration → General → Branding):
+
+* **brand_name**: Name of the site in the sidebar (first line), page titles, on the sign-in page, in the footer and as the name of the installed web app. The apps and TVs show `server_name` instead. Default: `Go Media`
+* **brand_subtitle**: Small second line under the name in the sidebar; the full name is the name and this subtitle. With the default name it is `Downloader`, with an own name empty unless set.
+* **brand_icon**: Own icon: a picture file on the server (in Docker inside the container, e.g. `/config/logo.png`; square, at least 192x192 pixels; PNG, SVG, WebP or JPEG) or an http(s) URL. Used in the sidebar, on the sign-in page, as browser tab icon and for the installed web app.
+* **brand_css**: CSS added to every page after the program's styles. The pages use Bootstrap 5 (AdminKit). Example:
+
+```toml
+brand_name = "Family Cinema"
+brand_icon = "/config/logo.png"
+brand_css = '''
+:root { --bs-primary: #8e44ad; --bs-primary-rgb: 142,68,173; }
+.btn-primary { --bs-btn-bg: #8e44ad; --bs-btn-border-color: #8e44ad; --bs-btn-hover-bg: #6c3483; }
+.sidebar, .sidebar-content, .sidebar-link, a.sidebar-link { background: #2c1a3a; }
+'''
+```
+
 ## IMDB Indexer Configuration
 
 Configure the local IMDB database import.
@@ -384,7 +632,7 @@ Configure the local IMDB database import.
 * **indexed_types**: Types to import into IMDB cache
   * Options: `movie`, `tvMovie`, `short`, `tvSeries`, `tvEpisode`, `video`, `videoGame`, `tvSpecial`, `tvMiniSeries`
   * Warning: `tvEpisode` creates a large cache file
-* **indexed_languages**: Country codes for alternate titles to import (e.g., `["DE", "US", "UK", '\N']`)
+* **indexed_languages**: Country codes for alternate titles to import (e.g., `["DE", "US", "GB", '\N']`). IMDb writes the United Kingdom as `GB`; `UK` is read as `GB`. `\N` keeps the original titles.
   * Use `'\N'` for entries with no language code
 * **index_full**: Import full dataset including votes/ratings (default: `true`)
   * `true`: Complete import with all metadata
@@ -399,7 +647,7 @@ Configure the local IMDB database import.
 ```toml
 [imdbindexer]
 indexed_types = ["movie", "tvMovie", "tvSeries"]
-indexed_languages = ["DE", "US", "UK", '\N']
+indexed_languages = ["DE", "US", "GB", '\N']
 index_full = true
 imdbid_size = 6000000
 loop_size = 1000000
@@ -415,6 +663,8 @@ use_cache = true
 webport = "9090"
 webapikey = "your_secure_api_key_here"
 web_portal_enabled = true
+password_min_length = 10
+password_char_classes = 3
 
 # HTTP
 user_agent = "go-media-downloader/2.0"

@@ -11,6 +11,9 @@ In the web interface: **Configuration → Media** (`/api/admin/config/media`).
 All media groups require these core parameters:
 
 * **name**: Unique identifier for this media group across all groups
+* **subtitle_languages**: Movies and series: after a file was imported, a subtitle of each of these languages (ISO 639-1, e.g. `["en", "de"]`) that isn't beside it yet is downloaded from OpenSubtitles.com (`opensubtitles_api_key` in [General](General)). Default: `[]`
+* **intro_video**: Full path of a video the player shows before each movie or episode of the group that starts from its beginning (not when resuming, casting or over AirPlay); **Skip intro** ends it. Use a format browsers play as it is (MP4 with H.264 and AAC). Several videos: `,` plays them one after another, `|` picks one of them at random each time (missing files are left out), e.g. `/intros/trailer1.mp4|/intros/trailer2.mp4,/intros/cinema.mp4` - a random trailer, then the cinema intro; **Skip intro** skips all of them. Default: empty (none)
+* **display_name**: Name accounts see for the group on the Library, Photos and Games pages, in the Calendar and in the apps (Jellyfin, DLNA, …), e.g. `Filme (Deutsch)` instead of `movie_DE`; the admin pages keep the name. Default: empty (the name)
   * Must be unique among both movie and series groups
   * Example: `'EN'`, `'Movies_HD'`, `'Anime'`
 
@@ -39,9 +42,9 @@ All media groups require these core parameters:
   * Example: `'English'`, `'en'`
 
 * **metadata_title_languages**: Array of language/region codes for alternate title import
-  * Common codes: `['US', 'UK', 'DE', 'JP', 'FR', 'ES']`
+  * Common codes: `['US', 'GB', 'DE', 'JP', 'FR', 'ES']` (IMDb and Trakt write the United Kingdom as `GB`; `UK` is read as `GB`)
   * **Important**: Alternate titles are shared across all groups using these codes
-  * Example: `['US', 'UK']`
+  * Example: `['US', 'GB']`
 
 * **structure**: Enable automatic file organization and renaming after download (`true`/`false`)
   * When `true`: files are organized using the `naming` template
@@ -54,7 +57,7 @@ All media groups require these core parameters:
   * Example: `20`, `50`, `100`
   * Default: `20`
 
-* **search_upgrade_incremental**: Number of items to check for upgrades per incremental scan
+* **search_upgrade_incremental**: Number of items to check for upgrades per incremental scan (the incremental upgrade searches; the missing ones take `search_missing_incremental`). Default: `20`
   * Controls upgrade search batch size
   * Example: `20`, `50`, `100`
   * Default: `20`
@@ -254,9 +257,11 @@ Define external list integrations for automatic media discovery.
 * **enabled**: Enable/disable this list configuration (`true`/`false`)
   * Default: `false`
 
-* **add_found**: Auto-add discovered media to this list (`true`/`false`)
-  * When `true`: media from this list is automatically tracked
-  * Default: `false`
+* **display_name**: Name accounts see for the list in the Library's list filter, e.g. `Watchlist` instead of `trakt_watchlist_EN`. Default: empty (the name)
+
+* **add_found**: The list import (feeds job) adds the entries of the list's source by itself (`true`/`false`)
+  * `false`: the job leaves the list alone; **Library Tasks → List Review** shows what the source holds and adds entries one by one
+  * Default: `false` when missing in the file; lists the setup wizard or the config form create get `true`
 
 * **template_list**: List source configuration template name
   * Must match the `name` field of a lists configuration
@@ -316,7 +321,7 @@ Configure which notifications are sent for which events of this media group. The
 * **title**: Title/subject (Go template, see "Notification Templates" below)
   * Example: `'New Movie added in {{.Configuration}}'`
 
-* **message**: Message body (Go template)
+* **message**: Message body (Go template); several lines are fine (a multi-line field on the Media page, a `'''…'''` string in config.toml). It is sent as text, also by mail notifications
   * Example: `'{{.Title}} - moved from {{.SourcePath}} to {{.Targetpath}}'`
 
 * **replaced_prefix**: Text put before each replaced file in `.Replaced`
@@ -335,6 +340,15 @@ template_notification = "csv_log"
 event = "added_data"
 message = "{{.Time}};{{.Title}};{{.Year}};{{.Imdb}};{{.SourcePath}};{{.Targetpath}};{{range .Replaced}}{{.}},{{end}}"
 ```
+
+## Picture and Game Groups
+
+Besides movies, series, music, books and audiobooks there are two more group types, which only need `name`, `data` and (optionally) `data_import`:
+
+* **`[[media.pictures]]`**: picture folders for the Photos page - `data` are the folders (scanned with all subfolders, which are the albums), `data_import` the upload folder. Accounts see a group when `picture_<name>` is among their media groups. See **[Photos](Photos)**.
+* **`[[media.games]]`**: game collections for the Games page - `data` are ROM folders and folders of zipped games, `data_import` where downloads of wanted games arrive, `template_quality` the indexers and download client for wanted games. Accounts see a group when `game_<name>` is among their media groups. See **[Games](Games)**.
+
+Quality (except for wanted games), scheduler, lists and naming aren't used by these groups.
 
 ## Naming Templates
 
@@ -526,7 +540,7 @@ naming = "{{.Dbmovie.Title}} ({{.Dbmovie.Year}})/{{.Dbmovie.Title}} ({{.Dbmovie.
 template_quality = "HD"
 template_scheduler = "Default"
 metadata_language = "English"
-metadata_title_languages = ["US", "UK"]
+metadata_title_languages = ["US", "GB"]
 structure = true
 search_missing_incremental = 20
 search_upgrade_incremental = 20
@@ -572,7 +586,7 @@ naming = "{{.Dbserie.Seriename}}/Season {{.DbserieEpisode.Season}}/{{.Dbserie.Se
 template_quality = "HD_Series"
 template_scheduler = "Default"
 metadata_language = "en"
-metadata_title_languages = ["US", "UK"]
+metadata_title_languages = ["US", "GB"]
 structure = true
 search_missing_incremental = 20
 search_upgrade_incremental = 20
@@ -603,7 +617,7 @@ naming = "{{.Dbmovie.Title}} ({{.Dbmovie.Year}})/{{.Dbmovie.Title}} ({{.Dbmovie.
 template_quality = "SD"
 template_scheduler = "Default"
 metadata_language = "en"
-metadata_title_languages = ["US", "UK"]
+metadata_title_languages = ["US", "GB"]
 structure = true
 search_missing_incremental = 50
 search_upgrade_incremental = 50
@@ -628,7 +642,7 @@ naming = "{{.Dbmovie.Title}} ({{.Dbmovie.Year}})/{{.Dbmovie.Title}} ({{.Dbmovie.
 template_quality = "HD"
 template_scheduler = "Aggressive"
 metadata_language = "en"
-metadata_title_languages = ["US", "UK"]
+metadata_title_languages = ["US", "GB"]
 structure = true
 search_missing_incremental = 20
 search_upgrade_incremental = 20
@@ -740,3 +754,7 @@ search_upgrade_incremental = 10
 - Automatic tracking of manually added files
 - Quality upgrades for discovered content
 - CSV logging for audit trail
+
+## Comic groups
+
+`[[media.comics]]` groups take the same keys as book groups (data, data_import, lists, quality, scheduler, naming); see **[Comics](Comics)**.

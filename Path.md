@@ -37,6 +37,8 @@ Control which file types are processed and renamed.
 * **allowed_book_extensions**: Ebook file extensions treated as main media files
   * Example: `['.epub', '.pdf', '.mobi', '.azw', '.azw3', '.fb2', '.djvu']`
 * **allowed_book_extensions_no_rename**: Book files to copy but keep original names
+* **allowed_comic_extensions**: Comic files (main media files of comic groups). Default: empty (`.cbz`, `.cbr`, `.cb7`, `.pdf`, `.epub`)
+* **allowed_comic_extensions_no_rename**: Comic files to copy but keep original names
 
 ## File Filtering
 
@@ -105,6 +107,10 @@ Control which audio languages are acceptable.
   * Needs `whisper_url` in `[general]` - see [Spoken Language Detection](General#spoken-language-detection-whisper) for the container and model to use
   * Only runs when `delete_wrong_language` is enabled and `allowed_languages` is set
   * With it enabled, `''` and `und` in `allowed_languages` only let a file through when its language really can't be determined; an untagged English track in a German-only path is rejected
+* **audio_language_source**: What decides a track's language with `detect_audio_language` (default `tags`)
+  * `tags`: the track's language tag counts; Whisper only listens to tracks without one (or tagged `und`). Fast, but a wrongly tagged track (tagged German, English spoken) passes
+  * `whisper`: Whisper listens to every track and its result counts; the tag is only used when Whisper isn't sure or `whisper_url` can't be reached. Catches wrong tags, but sends three clips per track to Whisper
+  * Audiobooks the same: the files' tags, or the book listened to first
 
 ### Audiobooks
 
@@ -124,7 +130,7 @@ The same settings check audiobooks: `allowed_languages` and `detect_audio_langua
 
 Manage how quality upgrades are handled.
 
-* **upgrade**: Enable automatic quality upgrades (`true`/`false`)
+* **upgrade**: Upgrade searches for the media of this path (`true`/`false`). It counts on a media group's first data path (its library), like `upgrade_scan_interval`: `false` there switches the group's scheduled upgrade searches off (logged). New paths get `true`
   * When `true`, old files are removed when higher quality is imported
   * When `false`, keeps all versions
 * **replace_lower**: Automatically replace existing files with higher quality versions (`true`/`false`)

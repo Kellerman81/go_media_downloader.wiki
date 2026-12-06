@@ -69,11 +69,11 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
   * Updates all series metadata
   * Recommended: `"7d"`
 
-* **interval_feeds_refresh_books** / **interval_feeds_refresh_audiobooks** / **interval_feeds_refresh_music** (and `cron_*`): Metadata refresh of the 100 least recently updated books, audiobooks or albums
+* **interval_feeds_refresh_books** / **interval_feeds_refresh_audiobooks** / **interval_feeds_refresh_music** (and **cron_feeds_refresh_books** / **cron_feeds_refresh_audiobooks** / **cron_feeds_refresh_music**): Metadata refresh of the 100 least recently updated books, audiobooks or albums
   * Runs for every media group of that type; read from the `Default` scheduler
   * Recommended: `"1d"`
 
-* **interval_feeds_refresh_books_full** / **interval_feeds_refresh_audiobooks_full** / **interval_feeds_refresh_music_full** (and `cron_*`): Full metadata rebuild of all books, audiobooks or albums
+* **interval_feeds_refresh_books_full** / **interval_feeds_refresh_audiobooks_full** / **interval_feeds_refresh_music_full** (and **cron_feeds_refresh_books_full** / **cron_feeds_refresh_audiobooks_full** / **cron_feeds_refresh_music_full**): Full metadata rebuild of all books, audiobooks or albums
   * Recommended: `"7d"`
 
 ### Indexer Searches
@@ -178,6 +178,16 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
 * **interval_cache_refresh** / **cron_cache_refresh**: Cache refresh
   * Clears and rebuilds internal caches
   * Recommended: `"6h"`
+
+* **interval_movie_collections** / **cron_movie_collections**: Checks the monitored TMDB collections (Library movie dialog: *Add new movies automatically*) for new movies and adds them to the collection's list
+  * Empty (with an empty cron) uses the default of `"1d"`
+
+* **interval_file_cache_cleanup** / **cron_file_cache_cleanup**: Cleans the cover and subtitle cache: removes cached covers and episode thumbnails of entries no list has any more, and converted subtitles of removed or replaced files (everything is rebuilt when needed)
+  * Empty (with an empty cron) uses the default of `"1d"`
+
+Photos and Games have their own scan intervals in `[general]` (`photo_scan_hours`, `game_scan_hours`), see [Photos](Photos) and [Games](Games).
+
+Jobs without a scheduler setting: **Find Suggestions** runs daily while `suggestions_enabled` is on ([Suggestions](Web#suggestions)); **Run Exports** checks every 15 minutes while an export has an interval ([Exports](Lists#exports)).
 
 ## Example Configurations
 

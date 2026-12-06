@@ -10,6 +10,13 @@ All lists require these parameters:
 * **type**: List source type (see types below)
 * **enabled**: Enable or disable this list (`true`/`false`)
 
+**list_sync** - which way a list syncs with the list it reads, for `tmdblist`, `tmdbshowlist`, `traktpublicmovielist`, `traktpublicshowlist`, `plexwatchlist`, `jellyfinwatchlist` and `embywatchlist`:
+* `import` (default): the titles of that list are added to the media lists using this list
+* `export`: the titles of those media lists are added to that list; nothing is imported
+* `both`: both ways
+
+Where export writes: TMDB - the first `tmdb_list`, as the account authorized under **Config → TMDB Authenticate**; Trakt - `trakt_username`'s list `trakt_list_name` (or `watchlist`), as the account authorized under **Trakt Authenticate**; Plex - the watchlist of the `plex_token`'s account, only titles the Plex server has (Plex knows a title by its own ID, which only the server's items give); Jellyfin and Emby - the favorites of `jellyfin_username` (what `jellyfinwatchlist` / `embywatchlist` reads), only titles that server has. Removals aren't passed on either way. The export runs with the list's import job.
+
 ## Common Filter Parameters
 
 Many list types support these optional filters:
@@ -154,6 +161,7 @@ Import from TMDB user-created lists.
 * **tmdb_list**: Array of TMDB list IDs (e.g., `[123456, 789012]`)
 * **tmdb_pages**: Result pages to fetch per list (20 items each, default `1`; stops early at the last page)
 * **remove_from_list**: Auto-remove from TMDB list after import (optional)
+* **list_sync**: see [General Parameters](#general-parameters); exports go to the **first** `tmdb_list`.
 * Plus common filter parameters
 
 **How to Get TMDB List IDs:**
@@ -371,6 +379,26 @@ jellyfin_username = "username"
   - Jellyfin mobile apps
   - Third-party clients that support favorites
 
+### 8b. Other Services
+
+| Type | Media | What it reads | Settings |
+|---|---|---|---|
+| `embywatchlist` | movies, series | the favorites of an Emby user (also exported with `list_sync`) | `jellyfin_server_url`, `jellyfin_token`, `jellyfin_username` with the Emby server |
+| `radarrlist` | movies | every movie of a Radarr library (by IMDb id) | `url` (e.g. `http://radarr:7878`), `api_key` |
+| `sonarrlist` | series | every series of a Sonarr library (by TVDB id) | `url`, `api_key` |
+| `kitsuanime` | series | the anime a Kitsu user watches or plans (TVDB id from Kitsu's mappings, else the title) | `user` |
+| `myanimelist` | series | the anime a MyAnimeList user watches or plans (by title: MyAnimeList has no TVDB ids) | `user`, `api_key` (the client id of an API client of myanimelist.net) |
+| `tvdbfavorites` | series | the favorite series of a TheTVDB subscriber | `api_key` (a TheTVDB v4 API key), `user` (the subscriber PIN) |
+
+```toml
+[[lists]]
+name = "Radarr"
+type = "radarrlist"
+enabled = true
+url = "http://192.168.1.100:7878"
+api_key = "your_radarr_api_key"
+```
+
 ### 9. Series Config File
 
 Define custom TV series lists in TOML files.
@@ -400,7 +428,7 @@ tvdb_id = 73545
 alternatename = ["Battlestar Galactica (2003)"]   # extra names for release matching
 disallowedname = []                               # names that must NOT match this series
 identifiedby = "ep"        # "ep" (S01E01) or "date" (daily shows)
-source = "tvdb"            # "tvdb", "scraper" or "none"
+source = "tvdb"            # "tvdb", "scraper", "theporndb" or "none"
 target = ""                # optional own library path (must be a configured path)
 dont_upgrade = false
 dont_search = false
@@ -431,6 +459,9 @@ For series without TVDB data, episodes can be scraped from a website. Set `scrap
 * **wait_seconds**: Seconds between requests (default `2`)
 * **date_format**: Go date layout of the dates; empty = ISO 8601
 * htmlxpath: **scene_node_xpath**, **title_xpath**, **url_xpath**, **date_xpath** (required), **actors_xpath**, **title_attribute**, **url_attribute**, **page_url_pattern** (`{page}` placeholder), **pagination_type** (`sequential`/`offset`), **page_increment**
+  * **plot_xpath**: plot (description) relative to the scene node on the list page; becomes the episode overview, followed by the actors when `actors_xpath` is set. Example: `'.//p[@class="description"]'`
+  * **scene_plot_xpath**: plot on the scene's own page (the URL from `url_xpath`), for sites whose list pages show none; loaded only for episodes without a plot yet, at most 25 per run, with the site's `wait_seconds` between requests. Example: `'//div[@class="scene-description"]'`
+* **site_id**: Numeric ID of the site, for reference only (optional)
   * Pages are loaded through the headless Chrome from `headless_chrome_url` in [General](General#headless-chrome-chart-pages) when it is set
 * csrfapi: **csrf_cookie_name**, **csrf_header_name**, **skip_csrf** (public APIs), **api_url_pattern** (`{page}`), **page_start_index** (`1`, or `-1` for 0-based), **pagination_type**, **page_increment**, **results_array_path**, **title_field**, **date_field**, **url_field** (required), **actors_field**, **actor_name_field**, **runtime_field**
 * algolia: **site_filter_name**, **serie_filter_name**, **network_filter_name**, **network_site_filter_name** (`network,site`)
@@ -451,6 +482,25 @@ page_url_pattern = "https://example.com/videos/{page}"
 date_format = "Jan 2, 2006"
 ```
 
+**Series from ThePornDB (`source = "theporndb"`):**
+
+When a studio site can't be read anymore (its pages show a "verify you are human" or age check to the scraper), its scenes can come from [ThePornDB](https://theporndb.net) instead. Only series with this source use it; the others are unchanged.
+
+* **theporndb_apikey** in [General](General#api-keys) is required: create a free account at theporndb.net and a token on its *API Tokens* page (the general settings' **Test** button checks it).
+* **theporndb_site**: the site's ThePornDB id, uuid or slug. The **Search** button next to the field in the Series Config editor lists the sites named like the series. Empty: the site whose name (or short name) is the series name, letters and digits compared; when none is, the job log names the sites found.
+* The scenes become episodes by date (`identifiedby = "date"`), newest first: the update reads the first page (25 scenes), a full refresh all of them. The plot and the performers make the overview.
+* **Switching from a scraper:** episodes the site scraper already wrote stay. A scene is the same episode when it has the same date and the same title (letters and digits compared), or when it is the only one on that date on both sides; it then keeps its title (files are named by it) and only gets what is empty filled (overview, ThePornDB id, page). The `scraper_type` and XPath fields may stay in the entry; they are not used.
+
+```toml
+[[config]]
+name = "momsteachsex"
+identifiedby = "date"
+source = "theporndb"
+theporndb_site = "187"     # optional; Search finds it
+target = "/data2/x/_sites/momsteachsex"
+alternatename = ["mts"]
+```
+
 ### 10. Movie Scraper
 
 Scrape movies from a website - either an HTML page read with XPath, or a JSON API protected by a CSRF token. Each item needs an IMDb ID or a title (+ year), which is matched to IMDb.
@@ -461,6 +511,7 @@ Scrape movies from a website - either an HTML page read with XPath, or a JSON AP
 * **movie_scraper_type**: `htmlxpath` (HTML pages) or `csrfapi` (CSRF-protected JSON API)
 * **movie_scraper_start_url**: First page (htmlxpath) or the page that sets the CSRF cookie (csrfapi)
 * **movie_scraper_site_url**: Base URL used to resolve relative links (optional)
+* **movie_scraper_site_id**: Numeric ID of the site, for reference only (the scraper doesn't use it)
 * **movie_date_format**: Go date layout for the date fields (e.g. `2006-01-02`); empty = ISO 8601
 * **movie_wait_seconds**: Seconds between requests (default `2`)
 * Plus common filter parameters
@@ -838,6 +889,39 @@ irc_announce_nicks = ["AnnounceBot"]
 irc_announce_regex = 'New: (?P<title>.+?) \[(?P<year>\d{4})\].*imdb\.com/title/(?P<imdb>tt\d+)'
 ```
 
+### 21. Comic Lists
+
+Three list types fill comic groups ([Comics](Comics)).
+
+**Type:** `comicconfig`: a manual config file (`manual_config_file`, editable on the Manual Config page like the series and book files) of series and the numbers wanted:
+
+```toml
+[[config]]
+name = "Watchmen"
+numbers = "1-12"           # ranges and single numbers: "1-3, 12"
+year = 1986                # optional, helps the metadata lookup
+
+[[config]]
+name = "Akira"
+numbers = "1-6"
+unit = "volume"            # issue (default), volume or chapter
+kind = "manga"             # optional
+```
+
+`dont_search = true` leaves an entry out of the import.
+
+**Type:** `anilistmanga`: the manga list of an AniList user (`url` = the user name, no key). Each manga adds all its volumes; one whose volume count AniList doesn't know yet (still running) adds the volumes up to the one after the last one read.
+
+**Type:** `comicvinevolume`: Comic Vine volumes with all their issues (`url` = volume ids, comma-separated, e.g. `18166` from `comicvine.gamespot.com/saga/4050-18166/`). Needs `comic_vine_apikey` ([General](General)).
+
+```toml
+[[lists]]
+name = "comics"
+type = "comicvinevolume"
+url = "18166, 4937"
+enabled = true
+```
+
 ## Remove From List Feature
 
 Only **TMDB** and **Trakt user lists** support automatic removal of items after import.
@@ -917,6 +1001,73 @@ name = "4K Movies"
 template_list = "IMDB_Watchlist"
 template_quality = "4K"
 replace_template_lists = ["HD_Movies", "SD_Movies"]  # Replace lower quality
+```
+
+## Exports
+
+An `[[export]]` (**Configuration → Export**, run and watched on **Library Tasks → Exports**) writes the movies, series, music (albums) or audiobooks of a source to a target (`media_type`: `movie`, `series`, `music`, `audiobook`; music and audiobooks from `database`, `media_lists` or `playlist` to `csv`, `json`, `m3u` or `pls`). Unlike `list_sync = "export"` of a single list, it takes any source and any of the targets, and can keep the target exactly in step with the source.
+
+![Export configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-export.png)
+
+![Exports page](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/exports.png)
+
+**Sources** (`source`):
+* `database` - every movie or series of the media groups in `source_groups` (empty: all groups of `media_type`)
+* `media_lists` - the media lists named in `source_lists`
+* `list` - what a `[[lists]]` entry (`source_list`) holds: a Trakt, TMDB or IMDb list, a chart, ... - e.g. to copy a Trakt list to TMDB
+* `playlist` - a playlist of the web interface, `owner/name` (`source_playlist`); episodes count as their series
+
+`source_filter` narrows the database and media list sources: `all`, `downloaded` (with a file) or `missing`.
+
+**Filters** narrow the `database` and `media_lists` sources further. Each takes several values, which are alternatives (any of them); different filters must all match:
+* `filter_genres` - genres as the metadata names them, e.g. `["Music", "Musical"]` for music films (audiobooks have no genres)
+* `filter_years` - years or ranges: `2005`, `1990-1999`, `-1980` (up to), `2010-` (from)
+* `filter_people` - cast members (movies, series), artists (music) or authors (audiobooks), full names, case does not matter
+* `filter_folders` - folders as the server sees them: entries with a file below one; `m3u`/`pls` then take only the files below them
+* `filter_watched` - `watched` (every file played to the end) or `unwatched`, by the account `filter_account` (default `admin`)
+
+**Targets** (`target`):
+* `list` - a `[[lists]]` entry (`target_list`) of type `tmdblist` / `tmdbshowlist` (its first `tmdb_list`, as the TMDB account of TMDB Authenticate), `traktpublicmovielist` / `traktpublicshowlist` (`trakt_username`'s `trakt_list_name`, or `watchlist`, as the Trakt account of Trakt Authenticate), `plexwatchlist` (the watchlist of its Plex token), `jellyfinwatchlist` or `embywatchlist` (the favorites of its Jellyfin or Emby user)
+* `csv` (imdb_id, tvdb_id, title, year), `json`, `letterboxd` (Letterboxd's import format) - `target_file`, written whole on every run
+* `m3u` / `pls` - a **playlist file** of the titles' files (`target_file`, written whole on every run; a name ending in `.m3u8` tells players it is UTF-8): movies with their files, series with every downloaded episode in season order, entries labelled `Title (Year)` / `Show S01E02 Title`. Series without a TVDB ID and movies without an IMDb ID (e.g. scraped sites) are included here; the other targets match titles by those IDs and skip them. With the `playlist` source every item of the playlist counts in its order - movies, series, episodes, albums, tracks, audiobooks - whatever `media_type` says.
+  * `path_map`: the playlist is played on another system (a PC, a TV, a NAS share), which sees the files under other paths. Each entry maps the beginning of a path, `'server path=target path'`; the longest that fits wins, others stay as they are. In Docker the server path is the container's.
+  * `path_style`: `auto` (default: backslashes and CRLF line ends when the mapped path is a Windows one - a drive like `Z:` or a share like `\\nas`), `windows` or `posix` (slashes).
+  * `playlist_per_folder`: besides `target_file`, one playlist per series (series), per artist and per album (music), or per author and per book (audiobooks), in the folder of `target_file` and with its extension (`Artist.m3u8`, `Artist - Album.m3u8`). Ignored for movies.
+  * music: the album's tracks in disc and track order, labelled `Artist - Album - Track`; audiobooks: their parts in order. `csv`/`json` of music and audiobooks have the artist or author instead of the IDs.
+* `plex_playlist` / `jellyfin_playlist` / `emby_playlist` - `playlist_name` on the Plex, Jellyfin or Emby server of the general settings (`plex_server_url`/`plex_token`, `jellyfin_server_url`/`jellyfin_token`, `emby_server_url`/`emby_token`; Jellyfin and Emby also `jellyfin_user`, the user on that server); created when missing
+
+Movies are matched by IMDb ID, series by TheTVDB ID. Plex, Jellyfin and TMDB only take what they know: the rest is counted as *not found*.
+
+**Mode**: `add` (default) adds what the target lacks; `sync` also removes from the target what the source doesn't have (files are always written whole).
+
+**Interval**: `interval` (`30m`, `12h`, `1d`) runs the export by itself - the job **Run Exports** checks every 15 minutes which are due; empty runs it only with **Run now**. The Exports page shows each export's last run (titles, added, removed, not found, error), kept in `config/exports_state.json`. The Config Check reports exports whose settings don't fit (unknown source or target, a missing list, a list type that can't be written).
+
+```toml
+[[export]]
+name = "Wanted to Trakt"
+enabled = true
+media_type = "movie"
+source = "media_lists"
+source_lists = ["EN Movies"]
+source_filter = "missing"
+target = "list"
+target_list = "MyTraktList"   # a [[lists]] entry, type traktpublicmovielist
+mode = "sync"
+interval = "1d"
+
+[[export]]
+name = "Movies for the PC"
+enabled = true
+media_type = "movie"
+source = "media_lists"
+source_lists = ["EN Movies"]
+source_filter = "downloaded"
+target = "m3u"
+target_file = "/config/playlists/movies.m3u8"
+# the container's /data2/movies is Z:\Movies on the PC, /data/EN_Series the share \\nas\tv
+path_map = ['/data2/movies=Z:\Movies', '/data/EN_Series=\\nas\tv']
+path_style = "auto"
+interval = "1d"
 ```
 
 ## Tips

@@ -14,7 +14,7 @@ You can configure these in any order:
 
 1. **[General](https://github.com/Kellerman81/go_media_downloader/wiki/General)** - Define general application settings (ports, workers, logging, caching)
 
-2. **[Groups](https://github.com/Kellerman81/go_media_downloader/wiki/Groups)** - Define media groups (movies and/or TV series collections)
+2. **[Groups](https://github.com/Kellerman81/go_media_downloader/wiki/Groups)** - Define media groups (movies, series, music, books, audiobooks, pictures, games)
 
 3. **[Paths](https://github.com/Kellerman81/go_media_downloader/wiki/Path)** - Configure download destinations and media storage locations
 
@@ -34,9 +34,24 @@ You can configure these in any order:
 
 11. **[API](https://github.com/Kellerman81/go_media_downloader/wiki/API)** - API endpoints and usage documentation
 
-## Web Interface
+## Web Interface, Photos, Games and Apps
 
-12. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Setup wizard, adding and finding media, statistics, testing tools and database management
+12. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Setup wizard, library and player, accounts, sharing, messages, statistics, testing tools and database management
+
+13. **[Photos](https://github.com/Kellerman81/go_media_downloader/wiki/Photos)** - Picture groups: gallery by date, album, place and person, AI tagging with the Immich container, uploads
+
+14. **[Games](https://github.com/Kellerman81/go_media_downloader/wiki/Games)** - Game groups: ROMs and PC games played in the browser, covers, wanted games
+
+15. **[Comics](https://github.com/Kellerman81/go_media_downloader/wiki/Comics)** - Comic and manga groups like books: Comic Vine and AniList, search and download, the comic reader
+
+16. **[Apps](https://github.com/Kellerman81/go_media_downloader/wiki/Apps)** - WebDAV, Jellyfin API, Subsonic, OPDS, DLNA, desktop player, TV mode, Chromecast and AirPlay
+
+## Optional AI and helper containers
+
+* **Whisper** (spoken-language detection, karaoke lyrics) - [General → Spoken Language Detection](https://github.com/Kellerman81/go_media_downloader/wiki/General#spoken-language-detection-whisper)
+* **Immich machine learning** (photo tags and faces) - [Photos → Settings](https://github.com/Kellerman81/go_media_downloader/wiki/Photos#settings-general)
+* **Demucs vocal separation** (karaoke) - [General → Karaoke](https://github.com/Kellerman81/go_media_downloader/wiki/General#karaoke)
+* **Headless Chrome** (scraper pages) - [General → Headless Chrome](https://github.com/Kellerman81/go_media_downloader/wiki/General#headless-chrome-chart-pages)
 
 ## Configuration Management
 

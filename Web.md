@@ -23,7 +23,7 @@ The web interface is the main way to set up and run go_media_downloader: a setup
 
 ## Navigation Structure
 
-The sidebar groups the pages into:
+The sidebar's **Pages** are the end-user pages every account sees (as far as its role allows): **Library**, **Photos** and **Games** (when it has such groups), **Calendar**, **Add Media**, **Wanted**, **Inbox** (admins), **Help** and **My Account** (account menu at the top right). Admins also get these groups:
 
 ### Configuration
 * **Setup Wizard**
@@ -40,14 +40,14 @@ The sidebar groups the pages into:
 * **Job Management**, **Debug Statistics**, **Database Maintenance**
 * **Search & Download**, **Notification Test**, **Log Viewer**
 * **Feed Parser**, **Folder Organizer**
-* **Test Parsing**, **Test Metadata**, **Trakt Authenticate**, **Test Naming**
+* **Test Parsing**, **Test Metadata**, **Trakt Authenticate**, **TMDB Authenticate**, **Test Naming**
 
 ### Match Tester (BETA)
-* **Match Tester** for all media configs (music and audiobooks, movies, series, books)
+* **Match Tester** for all media configs (music and audiobooks, movies, series, books, comics)
 
 ### Tools
 * **Media Cleanup**, **Missing Episodes**, **Log Analysis**
-* **Storage Health**, **Service Health**, **API Testing**
+* **Config Check**, **Storage Health**, **Service Health**, **API Testing**
 * **Quality Reorder**, **Quality Priorities**, **Regex Tester**, **Naming Generator**, **Cron Generator**
 
 ## Dashboard
@@ -67,15 +67,20 @@ The sidebar groups the pages into:
 
 ![Setup Wizard](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/setup-wizard.png)
 
-Guides through a first configuration in seven optional steps:
+Guides through a first configuration in ten optional steps:
 
-1. **Media groups** - Movies, Series, Music, Audiobooks, Books
-2. **Storage paths** - library path and optional import path per group, with a path check
-3. **Indexer** - Newznab/Torznab, with connection test
-4. **Download client** - with connection test (`drone` saves files without a client)
-5. **Lists**
-6. **Finalize groups** - attaches the lists and creates a quality profile and regex filter per group
-7. **Finish**
+1. **Media groups** - Movies, Series, Music, Audiobooks, Books, Comics
+2. **System tools** - ffprobe, 7-Zip, unrar, … as far as the chosen groups need them
+3. **Storage paths** - library path and optional import path per group, with a path check; the file extensions follow the group's kind
+4. **Services & API keys** - TMDb, Trakt, Comic Vine, … for the chosen groups, with tests. **Request limits** per service (TMDb, OMDb, Trakt, TheTVDB, TVmaze) start at a recommendation below what each service allows (shown next to them, with **Use the recommended limits**); **IMDb database**: tick the title types (movies, TV movies, series, mini-series, …) and the regions of alternate titles (original title, USA, United Kingdom = `GB`, Germany, …), more regions as codes in the text field
+5. **Indexer** - Newznab/Torznab, with connection test
+6. **Download client** - with connection test (`drone` saves files without a client)
+7. **Lists**
+8. **Notifications**
+9. **Finalize groups** - attaches the lists and creates a quality profile, regex filter and schedule per group, with recommended naming and indexer categories (comics: 7030)
+10. **Finish**
+
+The step badges at the top are buttons: a click goes to that step with the choices made so far (what was entered on the current page and not saved is dropped) - e.g. when **Finalize** reports a group name that already exists, go back to **Media Groups**, change it, and continue. Messages about another step have a **Go to step …** button too.
 
 While the configuration still contains only the initial placeholders, `/api/admin` opens the wizard once per session. **Skip wizard** hides it.
 
@@ -84,6 +89,8 @@ While the configuration still contains only the initial placeholders, `/api/admi
 ### Add Media
 
 **Location:** `/api/admin/metadata-search?type={movies,series,books,audiobooks,music}`
+
+![Add Media](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/metadata-search.png)
 
 One page with a tab for each media type that has a media group; without `type` the first tab opens.
 
@@ -110,15 +117,28 @@ Everything that is still missing - one tab per type (Movies, Episodes, Albums, B
 
 ![Audiobook group](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-audiobooks.png)
 
+![Music group](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-music.png)
+
+![Books group](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-books.png)
+
+![Comics group](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-comics.png)
+
 
 Browse the entries of each media group (one tab per group from the config):
 
-* **Views:** covers, covers with the description below them, or a list with descriptions. Series groups also have an **episode view**: every episode on its own (series, SxxEyy, title, air date, plot) instead of grouped by series, with the same search (series name, episode title and plot), filters and sorts; ▶ plays the episode and then the following ones of the page, and clicking the row opens the series. Search titles, artists, authors and plots/descriptions; filter by *All*, *Missing*, *Downloaded* (the page opens with it) or *Metadata incomplete* (no title, no year or no description for movies; no title or artist for albums; no title, author or description for audiobooks); a second row filters by list (when the group has several), resolution of the files (movies and series), genre (the 100 most common) and a year range; sort by title, recently added, last downloaded (newest download in the history), last file added, year or random (a shuffle that stays the same while you page through; reload the page for a new one); 48 entries per page. **Random** opens a random entry that matches the current search and filter. Entries whose metadata has no title show their folder name in italics and sort last.
+* **Views:** covers, covers with the description below them, or a list with descriptions. Series groups also have an **episode view**: every episode on its own (series, SxxEyy, title, air date, plot) instead of grouped by series, with the same search (series name, episode title and plot), filters and sorts; ▶ plays the episode and then the following ones of the page, and clicking the row opens the series. Search titles, artists, authors and plots/descriptions; filter by *All*, *Missing*, *Downloaded* (the page opens with it) or *Metadata incomplete* (no title, no year or no description for movies; no title or artist for albums; no title, author or description for audiobooks); a second row filters by list (when the group has several; tick several for entries of any of them), resolution of the files (movies and series; several: a file in any of them), genre (the 100 most common; tick several for titles of any of them, e.g. Music and Musical); **Advanced** opens a third row with the filters of the exports: several years or ranges (`1990-1999, 2005, -1980`), people (cast for movies and series, artists for music, authors for audiobooks and books; several separated by `|`) and, for admins, folders (entries with a file below one of them), age rating (movies and series: titles rated up to 0, 6, 12, 16 or 18; an account with an age limit gets the ages up to its limit) and a year range; sort by title, recently added, last downloaded (newest download in the history), last file added, year or random (a shuffle that stays the same while you page through; reload the page for a new one); 48 entries per page. **Random** opens a random entry that matches the current search and filter. Entries whose metadata has no title show their folder name in italics and sort last.
 * **Select:** switches the grid to selection mode: click entries (or *Select all on this page*; the selection stays while paging and filtering), then **Search**, **Refresh metadata**, **Delete entries** or **Delete with files** for all of them; the actions run one after the other.
+* **Last group:** the Library opens on the media group last shown in this browser (a cookie), as long as the account still sees it; a link with `?group=` opens that one.
+* **Last view per group:** each media group opens with the search, filters, sort, view and page size the account used there last (kept in the account, so on every device); the same goes for the groups of **Photos** and **Games**. A link with more than `?group=` shows what it says.
+* **Saved views** (bookmark button next to the search): saves the search, filters, sort and view under a name. Each media group lists its own views. The person button next to a view shares it with the other accounts (the group button means shared, a click stops sharing); the views other accounts share of your groups are listed below yours, as *by <owner>*. Saved views are smart playlists in the apps too (shared ones named `view (owner)`).
+* **Status badge:** the badge on the cover (missing, upgrade, …) leaves *watched* to the watched switch.
+* **Watched switch on the cover:** the round button at the top left of a downloaded entry's cover marks it watched (music and audiobooks: heard, books and comics: read) or not - a green check when it is, the type's icon on hover when not. The grid stays on its page.
+* **While playing:** when a video reaches 95% (the watched mark) the Library behind the player shows it watched at once; a video that plays to the end with nothing after it in the queue closes the player (music keeps the player open).
+* **Entry menu:** right click on an entry (a long press on phones), or the **⋮** of a card, opens its menu: **Play** (series and albums also **Play random**: the episodes or tracks shuffled), **Details**, **Mark as watched / not watched** (music and audiobooks: *heard*, books and comics: *read* - also on the buttons of the files, tracks and episodes in the details), **Add to playlist**, **Download** (the file, or an album or audiobook as a ZIP), **Share**, **Report a wrong file** - as far as the account may; admins also get **Search and download**, **Refresh the metadata** and **Delete** (with or without the files). Artists (music) and collections (movies) have one too: show their albums or movies, **Play**, **Play random**, mark them all watched/heard, add them all to a playlist.
 * **Detail dialog:** click an entry for its cover, description and status (the address gets `#movie/12` etc., so reloading, bookmarks and the back button work), plus tabs for **Files** and **History** (series: **Episodes** with a frame of the episode file as thumbnail and their own search button). Below the actions, links to the entry on the metadata sites, like in the calendar: IMDb, TMDB, Trakt and the movie's website; IMDb, TheTVDB, Trakt and the scraped site (*Source*) for series, plus a source link per scraped episode; MusicBrainz, Discogs, Deezer, Apple Music and Last.fm for albums; Audible (store of the group's `audible_region`) and Goodreads for audiobooks; Open Library and Goodreads for books. Movies and series on your Plex or Jellyfin server get **Open in Plex/Jellyfin** buttons. The episode list follows the grid's filter (e.g. only downloaded episodes), with a *Show all episodes* link.
 * **Actions:** **Search** (series: search missing episodes), **Refresh metadata**, **Delete entry** (files on disk are kept) and **Delete entry and files** (deletes the files on disk too, after a confirmation; if a file can't be deleted, the entry is kept). Each episode and each file row has the same two buttons: remove the row only, or delete it together with its files on disk.
 * **Edit:** the **Edit** tab shows the list entry and its metadata row (e.g. `movies` and `dbmovies`) in the database browser's forms and saves them in place; the pencil button of an episode edits `serie_episodes` and `dbserie_episodes`.
-* **Player:** **Play** (or the play button of a file or episode) opens the player as a bar at the bottom of the page. It keeps playing when you close the details and while you browse the library, including switching between the group tabs (leaving the Library page stops it). Videos open big; the expand button shrinks the player to a small picture in the bar (and back). The chapters and the playlist are hidden until you show them with their buttons (🔖 chapters, ☰ playlist; each only appears when there is something to show), which also makes the player big. Files the browser can play (MP4/WebM with H.264/VP9, MP3, FLAC, M4A/M4B, OGG, Opus, WAV) play as they are; MKV/AVI with H.264 are repackaged, everything else is converted with ffmpeg. The quality list offers `player_video_profiles` (`name|height|video kbit/s|audio kbit/s`) for video and `player_audio_bitrates` for music and audiobooks; at most `player_max_transcodes` conversions run at once. Converted audio is streamed as MP3. iPhones, iPads and Safari get converted video as HLS (4-second segments written to `cache/hls` next to the cover cache, removed when the player closes or after 3 idle minutes), because Apple's browsers can't play a converted stream directly. Repackaged and converted streams get the player's own controls (play/pause, position over the full length, volume, full screen); converted video is fed to the browser by the player itself (Media Source Extensions), so everything received counts as buffered: up to 2 minutes ahead (then the server's conversion waits) and 60 s behind. Jumps within that are instant; a jump up to 30 s past it waits up to 8 s for the stream; only jumps further away restart the conversion at that point. A repackaged stream that starts in the middle of the file begins at the keyframe before that point (with its audio, so picture and sound stay in sync) and the player starts at the exact point. If a stream breaks off - e.g. a reverse proxy closes the connection during a long pause - the player plays what it has and then restarts the stream where it is; pressing play after a long pause does the same. **−10 s / +10 s** buttons work for every file. The player starts as soon as the browser can play and keeps buffering while it plays; when the stream runs dry it pauses with *Buffering…* until some seconds are there again (video 15 s, audio 5 s, at most 8 s waiting), instead of stuttering; the toolbar shows how much is buffered ahead. The quality list shows the bitrate of each quality and marks it for your connection: **★ best without stalls**, **✓** fits, **⚠ needs a faster connection**, or **⚠ server converts at 0.7×** when the server's last conversion of that quality (for a source of the same size) was slower than real time. The connection is measured with a short download (about 2 seconds) when the player opens, at most every 30 minutes. On the server, ffmpeg converts up to 64 MB ahead of the connection, so a slow moment of the network doesn't stall the conversion. Next to the quality list the player shows how the file is played and the picture size actually received. **Audio tracks and subtitles:** files with several audio tracks get an audio list (another track than the first repackages the file); the subtitle list offers the subtitles in the file and subtitle files next to it (`.srt`, `.vtt`, `.ass`, `.ssa` named like the video, e.g. `Movie.en.srt` or `Movie.de.forced.srt`, in a `Subs` folder or `Subs/<video name>/`, and any subtitle file in a folder with only this video; non-UTF-8 files are read as Windows-1252). Text subtitles are shown over the video; subtitles in a file are read once (all of them in one pass, which reads the whole file) and kept in `cache/subs` next to the cover cache. Picture subtitles (Blu-ray PGS, DVD) are burned into a converted stream. The last chosen audio and subtitle language is used for the next file; forced subtitles in the audio's language are switched on by themselves. Albums and audiobooks play their files as a playlist, and the next file is loaded before the current one ends, so it starts without a gap; music has **shuffle** and **repeat** (off, all, this track). Audiobooks have a **speed** (0.75–2×) and a **sleep timer** (15–60 minutes, end of chapter, end of part); a multi-part audiobook gets one timeline across all its parts with the book's chapters. Media keys, the lock screen and the system media controls show the title and cover and control the player. Keys: Space play/pause, ←/→ 10 seconds, N/P next/previous, M mute, F full screen. With `player_hwaccel = vaapi` (Intel/AMD) or `qsv` (Intel Quick Sync) the GPU encodes converted video (device `player_hwaccel_device`, default `/dev/dri/renderD128`; in Docker pass the device into the container and give the container user access to its group). If the GPU encoder fails, the stream is converted by the CPU and the GPU is tried again after 10 minutes. and the position of movies, episodes and audiobooks is remembered in the browser. Closing the player or the dialog stops the conversion.
+* **Player:** **Play** (or the play button of a file or episode) opens the player as a bar at the bottom of the page. It keeps playing when you close the details and while you browse the library, including switching between the group tabs (leaving the Library page stops it). Videos open big; the expand button shrinks the player to a small picture in the bar (and back). The chapters and the playlist are hidden until you show them with their buttons (🔖 chapters, ☰ playlist; each only appears when there is something to show), which also makes the player big. Files the browser can play (MP4/WebM with H.264/VP9, MP3, FLAC, M4A/M4B, OGG, Opus, WAV) play as they are; MKV/AVI with H.264 are repackaged, everything else is converted with ffmpeg. The quality list offers `player_video_profiles` (`name|height|video kbit/s|audio kbit/s`) for video and `player_audio_bitrates` for music and audiobooks; at most `player_max_transcodes` conversions run at once. Converted audio is streamed as MP3. iPhones, iPads and Safari get converted video as HLS (4-second segments written to `cache/hls` next to the cover cache, removed when the player closes or after 3 idle minutes), because Apple's browsers can't play a converted stream directly. Repackaged and converted streams get the player's own controls (play/pause, position over the full length, volume, full screen); converted video is fed to the browser by the player itself (Media Source Extensions), so everything received counts as buffered: up to 2 minutes ahead (then the server's conversion waits) and 60 s behind. Jumps within that are instant; a jump up to 30 s past it waits up to 8 s for the stream; only jumps further away restart the conversion at that point. A repackaged stream that starts in the middle of the file begins at the keyframe before that point (with its audio, so picture and sound stay in sync) and the player starts at the exact point. If a stream breaks off - e.g. a reverse proxy closes the connection during a long pause - the player plays what it has and then restarts the stream where it is; pressing play after a long pause does the same. **−10 s / +10 s** buttons work for every file. The player starts as soon as the browser can play and keeps buffering while it plays; when the stream runs dry it pauses with *Buffering…* until some seconds are there again (video 15 s, audio 5 s, at most 8 s waiting), instead of stuttering; the toolbar shows how much is buffered ahead. The quality list shows the bitrate of each quality and marks it for your connection: **★ best without stalls**, **✓** fits, **⚠ needs a faster connection**, or **⚠ server converts at 0.7×** when the server's last conversion of that quality (for a source of the same size) was slower than real time. The connection is measured with a short download (about 2 seconds) when the player opens, at most every 30 minutes. On the server, ffmpeg converts up to 64 MB ahead of the connection, so a slow moment of the network doesn't stall the conversion. Next to the quality list the player shows how the file is played and the picture size actually received. **Audio tracks and subtitles:** files with several audio tracks get an audio list (another track than the first repackages the file); the subtitle list offers the subtitles in the file and subtitle files next to it (`.srt`, `.vtt`, `.ass`, `.ssa` named like the video, e.g. `Movie.en.srt` or `Movie.de.forced.srt`, in a `Subs` folder or `Subs/<video name>/`, and any subtitle file in a folder with only this video; non-UTF-8 files are read as Windows-1252). Text subtitles are shown over the video; subtitles in a file are read once (all of them in one pass, which reads the whole file) and kept in `cache/subs` next to the cover cache. Picture subtitles (Blu-ray PGS, DVD) are burned into a converted stream. The last chosen audio and subtitle language is used for the next file; forced subtitles in the audio's language are switched on by themselves. Albums and audiobooks play their files as a playlist, and the next file is loaded before the current one ends, so it starts without a gap; music has **shuffle** and **repeat** (off, all, this track). Audiobooks have a **speed** (0.75–2×) and a **sleep timer** (15–60 minutes, end of chapter, end of part); a multi-part audiobook gets one timeline across all its parts with the book's chapters. Media keys, the lock screen and the system media controls show the title and cover and control the player: play/pause, previous and next (only offered when there is an entry to go to - first and last entry, repeat and shuffle count), stop (closes the player), jumps and seeking. Chrome and Edge show them in the Windows taskbar preview and the media hub, on Linux through MPRIS (desktop media widget, `playerctl`), on macOS in the Now Playing menu; Firefox in its media controls. Keys: Space play/pause, ←/→ 10 seconds (with Shift 5), ↑/↓ volume (not in TV mode, where the arrows move the focus), 0-9 jump to 0-90 % of a video, Home/End start/end, N/P next/previous, M mute, F full screen, I details. **Timeline preview:** hovering over a video's timeline shows the picture at that point above the time; the first hover makes a sprite of 100 frames (one fast seek each, a few at once, one video at a time - seconds for a short file, about half a minute for a film) and keeps it in `cache/sprites` next to the cover cache (named after the file and its date, removed by the cache cleanup after 90 days unused, made again when needed). While a video plays the screen doesn't dim or lock (Screen Wake Lock, on https or localhost). **When the browser can't play a file as it is** (the server only knows the codec, e.g. 10-bit H.264 or AV1 on an older device): on a decode error, or when the video has sound but no picture, the player switches that file to the best converted quality by itself and says so; the next file starts with the account's quality again. Both are noted in `logs/media_player.log`. With `player_hwaccel = vaapi` (Intel/AMD) or `qsv` (Intel Quick Sync) the GPU encodes converted video (device `player_hwaccel_device`, default `/dev/dri/renderD128`; in Docker pass the device into the container and give the container user access to its group). If the GPU encoder fails, the stream is converted by the CPU and the GPU is tried again after 10 minutes. and the position of movies, episodes and audiobooks is remembered in the browser. Closing the player or the dialog stops the conversion.
 * **Covers** are loaded once from TMDb, TheTVDB and the music and book providers and kept in `cover_cache_dir` (general settings, default `./cache/covers`). In Docker, map that folder to a volume so the cache survives updates. Albums, audiobooks and books without a loadable cover take the image in the folder of their first file (`cover`, `folder`, `front`, … `.jpg/.png/.webp`) or the picture embedded in its tags. Movies and series without a loadable cover are looked up on your Plex or Jellyfin server when `movie_meta_source_plex`/`_jellyfin` (`serie_meta_source_*` for series) is on (the server token is only used for the download, never stored); as a last resort they get a frame of a downloaded file. A failed download is retried after an hour. Entries without any cover show a placeholder.
 
 ![Library detail dialog](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-movie-detail.png)
@@ -127,13 +147,41 @@ Browse the entries of each media group (one tab per group from the config):
 
 ![Player bar playing an album](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/library-music-player.png)
 
+### Library: more
+
+* **Rows**: *Continue* (started movies, episodes and audiobooks) and *Next up* (the next episode of series you watch) on top of the grid, and *Suggested for you* (see below).
+* **Ratings**: the ☆ button rates with 1 to 5 stars - titles and their author or artist in the detail dialog, episodes and tracks in their rows, a cast member above the titles with them (a click on a name in the cast), an artist above its albums. **Remove my rating** in the same menu takes it back. Ratings are the account's own (other accounts don't see them) and count in every media group that has the title. They also work without suggestions; the admin's [Suggestions](#suggestions) count the accounts' average.
+* **Suggested for you**: switched on per account on **My Account → Playback → Suggestions**. A row on top of each movie, series, music, audiobook, book and comic group; to keep the Library fast it is made only when the account clicks **Show suggestions** (then kept for half an hour, during which the row shows at once). It has up to 12 downloaded titles the account hasn't watched (heard, read) or started yet, best first, with why (*Romance · Lacey Chabert · Crown Media*). The account's taste comes from what it watched to the end (series: more for more episodes; a movie watched again counts more), its favorites and ratings (5 stars counts most, 1 or 2 stars counts against that title's genres, cast and studios), rated episodes and tracks (for their series or album) and rated cast, artists and authors. Each title is scored by its genres (genres that are common everywhere, like Drama, count less than ones the account watches far more often than the rest), its decade, its cast (the first 10 billed; someone in only one watched title doesn't count), its production companies, artists or authors, and its rating. Each card has the watched switch of the grid covers (marking it watched takes it out of the row) and an **×** (*Not interested*): the title is never suggested again, in no group of that kind, and counts against its genres and cast like a low rating. Suggestions start after 3 watched or rated titles of that kind; they're kept 30 minutes; a rating makes the row a button again, a title marked watched or dismissed just leaves it. Production companies come with the TMDB metadata (refresh or the admin's *Find Suggestions* job load them for titles saved before).
+* **Collections**: movies of a TMDB collection are grouped; a collection can be monitored (*Add new movies automatically*, checked by `interval_movie_collections`).
+* **Music**: an artist view (an artist opens its albums; the × of the artist filter goes back to the artists, like the × of a collection goes back to the Collections view of movies), **lyrics** (the lyrics button of the player shows them with the song as it is: from an `.lrc` file next to the track, the file's lyrics tag, LRCLIB or LyricsOVH, timed lines highlighted while they are sung; when none are found and a Whisper service is set up (`whisper_url`), **Recognize the lyrics with Whisper (AI)** transcribes the song - it takes a few minutes), **karaoke** (microphone button: the song without the singing, lyrics in time - see [General](General#karaoke)).
+* **Favorites and playlists**: ★ adds to the account's favorites; titles and tracks can be added to playlists; a playlist can be **shared with the other accounts** (checkbox in the playlist; they can play it, not change it); a saved view is a **smart playlist** that keeps itself up to date and can be shared too.
+* **Covers big**: a click on the cover in the player, its *About* box or the detail dialog shows it big (Escape or a click closes it); a video's cover stands next to the controls in every size of the player (small: between the video and the controls; bigger: left of the controls below the video; full window and full screen: bottom left beside the controls, hiding with them).
+* **Continue / Next up** rows stand side by side when the window is wide enough.
+* **Details**: cast, trailers, similar titles; *Mark watched/unwatched* (also across media groups with `watched_across_groups`), play history; **Report** a wrong or broken file (admins see the reports).
+* **E-book reader**: EPUB and PDF open in the dialog, a page at a time; MOBI, AZW3 and DOCX are converted in the browser. Where you are is kept like a film's position; a book counts as read from 95 %.
+* **Casting**: Chromecast and AirPlay buttons in the player (see [Apps](Apps#chromecast-and-airplay)).
+* **Subtitles**: colour, size, position and whether text subtitles are burned in are set per account on My Account → Playback.
+* **Share**: admins and accounts with the share right create a download link of an entry (see [Share links](#share-links)).
+
+### Photos
+
+**Location:** `/api/admin/photos` - the pictures of the picture groups by date, album, place, person and tag, with a viewer, uploads and share links. See **[Photos](Photos)**.
+
+![Photos](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/photos.png)
+
+### Games
+
+**Location:** `/api/admin/games` - the game collections, played in the browser or downloaded; wanted games. See **[Games](Games)**.
+
+![Games](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/games.png)
+
 ### Calendar
 
 **Location:** `/api/admin/calendar`
 
 ![Calendar](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/calendar.png)
 
-Release dates of the movies, series episodes, albums and audiobooks in your lists, as **Month**, **Week** or **Agenda** (60 days, starting a week back).
+Release dates of the movies, series episodes, albums, audiobooks, books and comics (issues with a Comic Vine release date) in your lists, as **Month**, **Week** or **Agenda** (60 days, starting a week back).
 
 * **‹ Today ›** moves through the periods; the type buttons (only for configured media types), **Only missing**, the **media group** and the **genre** select filter the events. The address bar keeps the current view and filters, so it can be bookmarked.
 * An item that is in several lists is shown once, with all its lists. Several episodes of one series on the same day are shown as one line (*series ×3*) that opens on click.
@@ -148,20 +196,56 @@ Release dates of the movies, series episodes, albums and audiobooks in your list
 Accounts besides the built-in `admin` login. Each account gets a role and the media groups it may see:
 * **user** - view and play
 * **searchinguser** - view, play and search
-* **requestinguser** - view, play and request media: added titles go to the group's default list and are not searched until an admin approves them
+* **requestinguser** - view, play and request media: a title they add is only a request (title, year, the TMDB/OpenLibrary/Audible/MusicBrainz id and the chosen list); it is added to the list when an admin approves it
 * **admin** - everything
 
 ![Users](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/users.png)
 
-**Requests** lists the titles requesting users added. **Approve** lets the title be searched (the list - within the same media group - and the quality profile can be changed first); **Reject** removes it.
+Extra rights per account (checkboxes on the Users page): **download** media files, **request** new media, **report** files, **apps and devices** ([Apps](Apps)), **upload** pictures and other files ([General](General#user-notifications), `upload_dir`), **share** links.
+
+**Shared parts of media groups**: instead of a whole group, an account can get single folders of a picture group, the movies, series, … of a group matching a genre, a year range or a list, or **single titles**: one movie, series, album, audiobook, book or comic, a movie **collection**, an **artist** (music) or an **author** (audiobooks, books). For single titles type a part of the name and pick a suggestion (`Shrek (2001) #123`); the share keeps the id. Values of one filter are alternatives and different filters must all match - except that titles, collections, artists and authors are alternatives of each other (e.g. two movies and a collection), which a genre, year or list filter can still narrow. Everything the account lists or plays follows the share; adding media, the calendar, WebDAV and games need the whole group.
+
+**Age limit**: an account can see movies and series only up to an age rating (0, 6, 12, 16 or 18). The ratings come from TMDb for `certification_country` (else the US one) and show in the details; titles without a known rating are hidden from it unless `age_limit_show_unrated` is on ([General](General)). The limit only narrows the groups the account has (whole or shared); it never adds one. The Library, its rows, playlists and the apps (Jellyfin, DLNA) follow it; the calendar, requests and WebDAV, which can't filter single titles, leave out its movie and series groups.
+
+**Requests** (Inbox → Requests) lists the titles requesting users asked for, with the year and a link to the title's page at its source. **Approve** adds the title to the list (within the same media group - list and quality profile can be changed first) the way Add Media does for an admin, with its metadata, artists, authors and episodes, and lets it be searched; when that fails (the list has the title already, the source can't be reached) the error is shown and the request stays. **Reject** drops the request. Requests made before this version were added at once and held back from searching: Approve lets them be searched, Reject removes them from the list.
 
 ![Requests](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/requests.png)
+
+### My Account
+
+**Location:** `/api/admin/account` - tabs for **Login** (password, e-mail for update mails), **Messages** (which events reach the account, push recipient, *Contact the admin*), **Upload** (files for the admin, with `upload_dir`), **Shared links** (the account's own share links), **Playback** (the size videos open in - small or bigger player, full window or full screen; full screen falls back to the full window where the browser refuses it -, skipping the media groups' intro video, start quality at home and on the go, automatic quality, upscaling, preferred audio and subtitle languages, subtitle look, watched across groups) and **Apps and devices** (addresses and login for WebDAV, Jellyfin, Subsonic, OPDS). The address keeps the open tab (`#acc-playback`).
+
+![My Account, Playback](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/account-playback.png)
+
+**Passwords** need at least `password_min_length` characters (default 10) and `password_char_classes` of the four kinds lowercase, uppercase, digits, other characters (default 3) - see [General](General); existing passwords keep working until they are changed. My Account and the Users page show the rules in force below the password field.
+
+**Request an account** (login page, with `registration_enabled` in [General](General) and a mail notification for accounts, `user_mail_notification`): a visitor enters the user name they'd like, their name, a mail address and why they want an account (at most 3 requests per address and hour). The admins get a message, and the request waits in **Inbox → Account requests**: **Approve** with a role (user, searching user, requesting user) mails the user name and a new password - only when the mail server takes the mail - and links to the account to give it its media groups; **Decline** tells the person by mail and removes the request. A request is not an account: it can't log in, and its name counts as taken.
+
+**Forgot password?** (login page, shown when `user_mail_notification` names a mail notification): enter the user name and the account gets a temporary password at its mail address (My Account → Login). It works for one hour, at most one mail per account every 15 minutes, and only besides the old password - nobody can lock you out by asking for a reset. The first login with it makes it the password and opens My Account to choose a new one. The page answers the same whether the account exists or not; pending temporary passwords are forgotten when the program restarts. The built-in admin login (password = web API key) can't be reset this way.
+
+### Share links
+
+A link to a movie, series, album, audiobook, book or a selection of pictures that works **without an account** until it expires (1 hour to a year), optionally with a password (at least 4 characters; the share dialog says so). Entries are downloaded file by file or as one ZIP; pictures open in a gallery with the Photos grid and viewer (originals downloadable when the link allows it). All links: `/api/admin/shares`; each account's own: My Account → Shared links. Both lists show the active links; the switch **Show expired links** above them adds the expired ones with their download counts and last download (expired links are deleted a week after they expire).
+
+### Messages and notifications
+
+* **Contact the admin** (My Account → Messages): a reason (a problem, a wish, a question, access to media) and a text. Admins see them in the **Inbox** (`/api/admin/inbox`, tab Messages), answer there (the account is notified) and mark them done; `admin_contact_notifications` forwards new ones.
+* **Inbox** (`/api/admin/inbox`, admins): one page with tabs for the accounts' **Messages**, their media **Requests**, **Reported Files** (each reported file links to its entry in the Library, to check it) and **Uploads** (files in `upload_dir`, to download or delete), each with its open count; the sidebar entry shows the total. The old addresses `/messages`, `/requests` and `/reports` lead to their tab.
+* **Bell** (top bar): for admins (also the built-in login) an *Inbox* line with the open messages, requests and reports, counted until they are handled; for accounts the account's messages - requests approved or declined, requested titles downloaded, reports handled, answers. The count shows unread messages; opening the bell marks them read. Messages also go by mail and push when set up ([General](General#user-notifications)).
+
+![Inbox](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/inbox.png)
+
+### Help
+
+**Location:** `/api/admin/help` - how the end-user pages work (Library, player, Photos, Games, uploads, sharing, casting, karaoke, My Account), in vertical tabs. The last tab, **Sources and credits**, names the services the descriptions, pictures, ratings and lists come from (TMDB, TheTVDB, the IMDb Non-Commercial Datasets, Trakt, the music, book, comic and game sources, OpenStreetMap), each with its icon, a link and the notice its terms ask for (TMDB with its logo), followed by the supported download clients and notification services; every account sees it.
+
+![Help](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/help.png)
 
 ### Search & Download
 
 **Location:** `/api/admin/searchdownload`
 
-Search the indexers yourself: choose the search type (movies, series, music, books, audiobooks - as RSS or search, plus episode search), the media group, a result limit and whether to search by title, pick the item (and season/episode), see the releases with their quality decision and download one directly.
+Search the indexers yourself: choose the search type (movies, series, music, books, audiobooks, comics - as RSS or search, plus episode search; **games_search** swaps the form for the game search: game group, system and title), the media group, a result limit and whether to search by title, pick the item (and season/episode), see the releases with their quality decision and download one directly.
 
 ### Missing Episodes
 
@@ -173,11 +257,15 @@ Finds gaps in series by season, series status, specials and age window; can star
 
 **Location:** `/api/admin/config/<type>`
 
+The search box on top of every configuration page filters its settings by label, help text, form name and section, also inside collapsed sections, opens the sections with matches and highlights them.
+
 ![Indexer configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-indexers.png)
 
 Forms for every configuration section (General, IMDB, Media, Downloader, Lists, Indexers, Paths, Notifications, Regex, Quality, Scheduler). Each field shows the description from the configuration; saving writes `config.toml`; download clients and indexers are reloaded right away.
 
 **Templates:** the Downloader, Indexers, Notifications and Lists pages have a **Template** dropdown that pre-fills type, URL and default port for a service (all download clients, Newznab/Torznab/Jackett/Prowlarr/NZBHydra2 and others, about 20 notification services, Trakt/Plex/Jellyfin/Rotten Tomatoes/Letterboxd/IMDB lists). Fields you still have to fill in (host, API key, credentials) are highlighted.
+
+**Where an entry is used:** every entry of the Paths, Downloader, Indexers, Lists, Notifications, Regex, Quality and Scheduler pages shows in its header how often it is used (*used 3×*, or *unused* when nothing refers to it), and opened, a **Used by** list: each media group, media list, quality, export or General setting that refers to it, with the setting (`data`, `data_import`, `template_quality`, `template_downloader`, `template_path_nzb`, `user_mail_notification`, `source_list`, ...) and a link to its page. It shows the saved configuration: a change appears there after saving. Before removing or renaming an entry, this tells what refers to it.
 
 **Connection tests** (nothing is saved, 10 seconds timeout):
 * **Downloader** - connects and logs in to the client
@@ -186,7 +274,7 @@ Forms for every configuration section (General, IMDB, Media, Downloader, Lists, 
 * **Lists** - fetches Trakt lists, checks Plex/Jellyfin watchlist access, the IMDB CSV file, Rotten Tomatoes/Letterboxd URLs
 * **Paths** - shows whether the folder exists and is readable/writable
 
-**Series Config** (`/api/admin/seriesconfig`): pick a manual config file (series, audiobooks, music, books) from the config folder and add, edit or delete its entries, with a helper for scraper settings. **New file** creates an empty file of a chosen kind in the config folder; it is listed right away, and a hint shows how to import it (a list of type `seriesconfig`/`audiobookconfig`/`musicconfig`/`bookconfig` with `manual_config_file = './config/<file>'`). The list config's *Manual Config File Path* field suggests the existing files.
+**Series Config** (`/api/admin/seriesconfig`): pick a manual config file (series, audiobooks, music, books) from the config folder and add, edit or delete its entries, with a helper for scraper settings. **New file** creates an empty file of a chosen kind in the config folder; it is listed right away, and a hint shows how to import it (a list of type `seriesconfig`/`audiobookconfig`/`musicconfig`/`bookconfig` with `manual_config_file = './config/<file>'`). The list config's *Manual Config File Path* field suggests the existing files. In the entry editor, **Search** next to *Artist Name*, *Album Series Name*, *Author Name* and *Book Series Name* finds the name and its ID (MusicBrainz for artists and album series; in audiobook files Audible/Audnex for authors and book series; in book files OpenLibrary for authors, whose author key picks the right one among namesakes when the books are imported); **Use** fills in both fields. Book files have no book series search: their *Book Series ID* is a Goodreads ID. **Search** next to *TVDB Database ID* finds the TVDB ID of the *Primary Series Name* (through Trakt when `trakt_client_id` is set, else TMDB with `themoviedb_apikey`; TVDB's own search needs a login) and fills in only the ID. **Detect list** next to the *Start URL* reads that page the way the scraper does (through the [headless Chrome](General) of `headless_chrome_url` when it is set) and looks for its list of entries for the `htmlxpath` scraper; menus, headers, footers and the links inside each entry (performers, categories) are left out. The best guess comes first, then the other lists in the page, each with three sample rows (title, link, date). **Use these** sets the scraper type, the Scene Node, Title, URL and Date XPath and the Date Format (`Added 2 Jan 2006` for "Added 12 Jan 2024"; empty for ISO dates). When no list is found the page's title is shown: "Security Check" or "Age Verification" means the site shows the scraper that page instead of its list; otherwise the entries come from JavaScript or an API (try headless Chrome or an API scraper type).
 
 ## Monitoring
 
@@ -199,6 +287,8 @@ Forms for every configuration section (General, IMDB, Media, Downloader, Lists, 
 ### Statistics Dashboard
 
 **Location:** `/api/admin/statistics`
+
+In **Now Playing**, the play histories (Statistics → Playback, a user's activity), the most played titles, the upgrade candidates and items downloaded again and again (Library Quality, Download Activity) and the dashboard's recent downloads the titles lead to their entry in the Library (its details open) or to the game in its collection; so do the titles of shared links (Shared Links, My Account), shared pictures lead to the Photos page. **Stats** (`/api/admin/grid/stats`) lists every list of every media type (movies, episodes, music, audiobooks, books, comics) with its totals, and the game collections with their files and the games still wanted.
 
 ![Statistics](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/statistics.png)
 
@@ -217,14 +307,117 @@ Every release sent to a download client is tracked (added → downloading → co
 **Location:** `/api/admin/debugstats` - runtime, memory, garbage collector, worker and queue statistics; **Force Garbage Collection**.
 
 ### Log Viewer
-**Location:** `/api/admin/logviewer` - the last lines of `logs/downloader.log`, filtered by level, with auto-refresh every 5 seconds.
+**Location:** `/api/admin/logviewer` - the last lines of a log file, filtered by level, with auto-refresh every 5 seconds: `downloader` (the main log), `errors`, or one of the media logs.
+
+**Media logs** (`logs/media_player.log`, `media_photos.log`, `media_books.log`, `media_games.log`, rotated like the other logs): errors of playing and viewing media, each with the path of the file, to look into later. The server writes what fails on its side (ffprobe can't read a file, an ffmpeg or HLS conversion fails, a thumbnail or viewer picture can't be made, game files can't be read or sent); the pages report what fails in the browser (a video or song the browser can't play, a picture that doesn't load, a book that can't be opened or converted, a game that doesn't start), with the account and the browser - at most 60 reports per account and hour. The usual logs keep their own lines.
 
 ### Log Analysis
 **Location:** `/api/admin/log-analysis` - analyses the log over a time range (1 hour to 30 days): error patterns, performance, access patterns, system health and stack traces.
 
+### Failed Downloads
+
+**Location:** `/api/admin/failed-downloads` (Library Tasks → Failed Downloads)
+
+The downloads of all media types (movies, episodes, albums, audiobooks, books, comics) whose download state is **failed** (the client gave up), **removed** (gone from the client before it finished) or **rejected** (the structure job refused it: runtime, language, ...), of the last 7, 30, 90 or 365 days: the entry and its list, the release with indexer and client, the state and the client's or structure job's message. Downloads whose entry got a newer download since are hidden unless *Also those with a newer download* is ticked. **Search again** searches the entry at once and downloads the best accepted release; **Search all shown again** does it for every row, one after the other. (A failed or removed download already makes the entry searched again on the next scheduled search.)
+
+### List Review
+
+**Location:** `/api/admin/list-review` (Library Tasks → List Review)
+
+Shows what the source of a media list holds (any enabled list; those with `add_found = false` are marked), fetched when you click **Load the list**: cover, title and year, links to IMDb, TMDB, Trakt or TheTVDB, and **In the library** for what a list of the group already has. **Add** imports that one entry into the list, with the same checks as the list import (an entry another list of the group has is not added twice, ignored lists apply). Lists with `add_found = false` are not imported by the feeds job: their entries are only added here. Movies are shown by their database row or the local IMDb database, with the TMDB poster; series by their TheTVDB entry; books, audiobooks, music and comics by name and author or artist.
+
+### Suggestions
+
+**Location:** `/api/admin/suggestions` (Library Tasks → Suggestions; with `suggestions_enabled` in [General](General))
+
+Movies and series to **add** that fit what the database has. Every title with a list entry counts (not only downloaded ones): more with files, more the more often any account played it, and by the accounts' average rating instead when it has one (poorly rated titles count against their genres, cast and studios). From that the page shows what the database likes (top genres, cast, studios) and up to 60 titles per kind, best first, each with poster, rating, where it came from and why:
+
+* **TMDB recommendations**: the recommended and similar titles saved with the metadata of your titles, more the more of your (well liked) titles recommend it (*like A, B* names two of them).
+* **IMDb**: titles of the local IMDb database (`init_imdb`; movies and TV movies, or series and mini-series, with at least 300 votes) scored by the preferred genres and decades.
+* **studio** / **cast** / **upcoming**: TMDB Discover for the top 5 studios and (movies) the top 5 cast members, and their titles that aren't out yet (*upcoming*, marked yellow).
+
+The best 120 get their TMDB details (genres, cast, studios, IMDb and TheTVDB ids) before the final scoring; a title whose ids show it is in the database after all, one deleted with *don't add again* ([Import Exclusions](#management)) and a dismissed one are left out. **Add** imports it into the chosen list like [List Review](#list-review) (movies by IMDb id, series by TheTVDB id - looked up at TMDB); **Dismiss** hides it for good.
+
+The job **Find Suggestions** runs daily while `suggestions_enabled` is on (**Find suggestions now** starts it at once; it takes a few minutes and the page reloads when done). Each run also loads the TMDB production companies of up to 1000 titles saved before companies were kept. The result is kept in `config/suggestions.json`. Without a TMDB key only the IMDb database is used, without posters, and nothing can be added.
+
+### Exports
+
+**Location:** `/api/admin/exports` (Library Tasks → Exports)
+
+![Exports](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/exports.png)
+
+The `[[export]]` entries (configured under **Configuration → Export**, see [Lists](Lists#exports)) with source, target, mode, interval and their last run; **Run now** runs one at once.
+
+### Mail Templates
+
+**Location:** `/api/admin/mail-templates` (Configuration → Mail Templates)
+
+![Mail Templates](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/mail-templates.png)
+
+The mails to accounts are templates, changed here without changing the program, plus the **Layout** that frames every HTML mail:
+
+* **Account request approved** (user name and password), **Account request declined**, **Temporary password** (*Forgot password?*): always mailed.
+* The messages an account gets by mail when it chose mail for them (My Account → Messages, `user_mail_notification` in [General](General)), each with its own template: **Request approved**, **Request declined**, **Requested title available**, **Report reviewed** (file kept), **Report handled** (file removed, `.Searched` when it is searched again), **Answer to a message** (the admin's `.Answer` under the account's `.Question`), **Account request** (to the admins: `.Name`, `.Email`, `.User`, `.Reason`, a button to the Inbox), and **Other messages to accounts** for anything else.
+* Each of these has the message's `.Title` and `.Message` as the web interface shows them, `.Link` (the page at `public_url`) and `.Lang`, the account's language.
+* **Languages:** an account gets its mails and push messages in the language it chose in the account menu (top right → Language), with *Like the browser* in its browser's language at its last sign-in, else English; an account request is answered in the language of the browser it was made with. The **Language** choice above the tabs edits the templates of one language: a mail uses the changed template of its language, else the program's of that language (the program has German ones), else the changed default, else the program's default (English). A changed template of a language is `config/mail/<name>.<lang>.tmpl`; *Remove my change*, Preview and the tests work per language.
+* **Push messages** (`user_push_notification`: Pushover, ntfy, Telegram, which show no HTML) of these messages are the same templates: the subject is the title, the text part the message, so one change covers mail and push. `.Push` is true while a push is made: the program's templates leave the brand out of the push title that way (`{{if not .Push}}{{.Brand.Name}}: {{end}}`). The page (`.Link`) opens on a tap with Pushover and ntfy; Telegram has it in the text. A changed template that fails falls back to the program's, and then to the message as it is. **Push** on the page sends a test to a recipient (an ntfy topic, Pushover user key or Telegram chat ID).
+* The notifications of the media groups (`[[media.*.notification]]`: downloads, requests and reports for the admin) keep their `title` and `message` in the config.
+
+* Each template has a subject, a text and an HTML part: `{{define "subject"}}…{{end}}`, `{{define "text"}}…{{end}}`, `{{define "content"}}…{{end}}` (Go templates: `{{.User}}` inserts a field, `{{if .LoginURL}}…{{end}}` only when set). The fields of each are listed above the editor; every mail has `.Brand.Name`, `.Brand.Subtitle`, `.Brand.Icon`, `.URL`, `.LoginURL` and `.AccountURL`.
+* The layout shows the icon, name and subtitle of the branding (`brand_icon`, `brand_name`, `brand_subtitle`, else the program's) and links to `public_url`. Mail programs ignore most CSS in `<style>`: style inline, as the program's templates do. Fields are HTML-escaped in the HTML part.
+* The icon is embedded in the mail with `sendmail` and `sendgrid` (shown without loading remote images; an SVG icon is linked instead), and linked at `public_url` with `mailgun`.
+* **Preview** shows the edited template with example values (subject, HTML, text) without saving. **Save** keeps it only when it renders, as `config/mail/<name>.tmpl` (in Docker inside the config volume, so it stays over updates); a file changed by hand that fails falls back to the program's template, so the mail still goes. **Back to the program's template** removes the file. **Test** mails the saved template with example values to an address.
+
+### Config Check
+
+**Location:** `/api/admin/config-check` (System → Config Check, Configuration → Config Check); every configuration page also has **Check the saved configuration** next to the save buttons (the same check without the connection tests, shown below the form)
+
+![Config Check](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-check.png)
+
+Looks for settings that keep the downloader from working and lists them as *Problem*, *Warning* or *OK*, each with a **Fix** button to the settings page:
+
+* **Configuration**: references to entries that don't exist (a quality, path, list, notification, downloader or scheduler name), duplicate and missing names - the problems the log reports at start
+* **Paths**: the library and import folders of every media group exist, are folders and can be written
+* **Media groups**: a library folder, at least one enabled list, a quality with an enabled indexer, and a download client for each indexer of the quality
+* **Programs**: ffprobe, ffmpeg, 7-Zip, … as far as the configured media need them (like the setup wizard's tool step)
+* **Services**: a TMDb key for movie groups, an OMDb key when OMDb is a metadata source, a Trakt client ID for Trakt lists, the scheduler switched on, the local IMDb database filled
+* **Indexers and download clients**: at least one of each; with *Test the connections* every enabled Newznab indexer and every download client is asked (like their **Test** buttons)
+* **Templates**: the naming template of every media group and the title and message templates of its notifications parse (with the same functions as when they are used)
+* **Regex**: every `required` and `rejected` entry of `[[regex]]` is a valid regular expression
+* **Scheduler**: every `interval_*` (`90m`, `1d12h`, `1w`) and `cron_*` (5 or 6 fields, `@daily`) of each `[[scheduler]]` can be used; a bad one leaves its job unscheduled
+* **Services** (switches): a metadata source switched on without its key or server - TMDb (`movie_meta_source_tmdb`, `serie_meta_source_tmdb`, alternate titles), OMDb alternate titles, Trakt, Plex and Jellyfin as sources; Last.fm, AcoustID and Discogs in `music_meta_source_priority` without their key; a Plex, Jellyfin or Emby server with only the address or only the token; `refresh_media_servers` without a server; IGDB with only one of client ID and secret; comic groups without a Comic Vine key
+* **Indexers** (settings): a url without `http://`/`https://`, no apikey, `limiter_calls_daily` below 50, less than one call every 30 seconds, `timeout_seconds` below 10, `max_entries` below 25
+* **Download clients** (settings): unknown type, no hostname, no password where it holds the API key (SABnzbd, NZBVortex, Tribler) or Deluge's password, `deluge_move_after` without `deluge_move_to`
+* **Notifications**: the fields each type needs (e.g. pushover: apikey and recipient; csv: output_to), as the **Test** button checks them
+* **Qualities** used by a media group: no indexer; for movies and series empty `wanted_resolution` / `wanted_quality`, no cutoff or a cutoff that isn't among the wanted values, every `use_for_priority_*` off
+* **Paths**: `use_presort` without `presort_folder_path`, `move_replaced` without `move_replaced_target_path`, `set_chmod` / `set_chmod_folder` that aren't 3-4 octal digits, `min_size` above `max_size`, and an empty `allowed_video_extensions` (movies, series), `allowed_audio_extensions` (music, audiobooks) or `allowed_book_extensions` (books) on a path such a group uses: then every file of the folder is taken and none renamed
+
+An area of the setting checks (templates to paths) without findings shows one **OK** row saying what was checked (e.g. *136 expressions of 9 [[regex]] entries compile*), so the result shows that it ran.
+
+Every connection is tried under [Connection Check](#connection-check), the metadata services in detail under Service Health, free space and disk speed under Storage Health.
+
+### Connection Check
+
+**Location:** `/api/admin/connection-check` (System → Connection Check)
+
+![Connection Check](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/connection-check.png)
+
+**Check all connections** tries every connection the configuration uses at once (up to 15 seconds each) and lists the ones that fail or warn on top, then all of them by area with address, state (OK, Warning, Error, Off), time and details:
+
+* **Metadata services**: the local IMDb database, TMDB, OMDb, Trakt, TVDB, TVmaze and the music, book and audiobook services (the checks of Service Health; a service without its key is *Off*)
+* **Media servers**: Plex, Jellyfin and Emby with their token
+* **Indexers**, **Download clients** (like their **Test** buttons) and **Notifications**
+* **Lists**: the address of every list source
+* **Comics** (Comic Vine, AniList), **Games** (IGDB, TheGamesDB, ScreenScraper), **Photos** (`photo_ai_url`, Nominatim), **Player** (OpenSubtitles, Whisper, karaoke separation, LRCLIB and LyricsOVH for lyrics): only where the configuration uses them
+* **Folders**: every `[[paths]]` folder with its presort and replaced-files folders, and the cache folder: exists, is a folder, can be written
+
+A service without a test call counts as reachable when its address answers at all; an answer of 500 or more is a warning. Addresses are shown without their query (keys, passkeys).
+
 ### Storage Health / Service Health
 * **Storage Health** (`/api/admin/storage-health`) - free space, permissions and I/O speed of the media paths with configurable thresholds and a continuous monitor
-* **Service Health** (`/api/admin/service-health`) - checks IMDB, Trakt, indexers, notifications and the metadata APIs (OMDB, TVDB, TMDB, book, audiobook and music providers)
+* **Service Health** (`/api/admin/service-health`) - checks IMDB, Trakt, indexers, notifications and the metadata APIs (OMDB, TVDB, TMDB, book, audiobook and music providers); TVDB with a lookup by ID, the only kind of request the app makes there (TVDB's search needs a login, so series are found by name on Trakt or TMDB)
+
+![Service Health](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/service-health.png)
 
 ## Tools & Features
 
@@ -401,6 +594,8 @@ Test file name parsing against configured regex patterns.
 
 **Purpose:** Validate that release names are correctly parsed to extract quality information.
 
+Every media config can be chosen, comics and game groups included. The result lists the ids found for the type (movie, series, book, comic, audiobook, album). For a game group it shows the name as the game scan reads it (title, region, year, flags), the group's games of that title, and the wanted games a release of this name would be downloaded for, with their score.
+
 **Input:**
 * Filename or release name string
 * Optional: Select specific regex configuration to test
@@ -451,6 +646,8 @@ Output:
 Test naming templates with sample data before deploying to production.
 
 **Purpose:** Preview how naming templates will format actual files.
+
+For a game group, enter the game's title, year and system: the result is the folder and file name the import gives a download of the file path.
 
 **Input:**
 * Template string with placeholders
@@ -515,11 +712,18 @@ Connects the application to your Trakt account (needed for private lists and rem
 
 API: `GET /api/trakt/authorize`, `GET /api/trakt/token/:code`, `GET /api/trakt/user/:user/:list`
 
+
+### 7.1 TMDB Authentication
+
+**Location:** `/api/admin/tmdbauth`
+
+Lets the app change your TMDB lists (TMDB lists with `list_sync = "export"` or `"both"`, see [Lists](Lists#general-parameters)). **Authorize with TMDB** opens TMDB, where you approve the app; TMDB sends you back and the approval is kept in `tmdb_token.json` next to the config. **Remove the authorization** deletes it. Needs the TMDB API *Read Access Token* as `themoviedb_apikey`.
+
 ### 8. Match Tester (BETA)
 
 **Location:** `/api/admin/matchtester`
 
-Choose any media config (grouped by type); the type of the config decides which matcher runs. Runs the import matcher **read-only** over the folders of an import path (`data_import`) or a `move_unprocessed` reason folder. For each entry it shows every candidate (database and providers) with its match distance, the rename plan and the quality decision. Select entries and a candidate to organize them. Album folders (music, audiobooks) are one entry each; movie, series and book folders get one entry per media file. Folders are tested a page at a time.
+Choose any media config (grouped by type); the type of the config decides which matcher runs. Runs the import matcher **read-only** over the folders of an import path (`data_import`) or a `move_unprocessed` reason folder. For each entry it shows every candidate (database and providers) with its match distance, the rename plan and the quality decision. Select entries and a candidate to organize them. Album folders (music, audiobooks) are one entry each; movie, series, book and comic folders get one entry per media file. Comic candidates are the comics of the file's series in the database and the series Comic Vine and AniList know by its name; picking a provider's series adds the comic of the file's number to the list. Folders are tested a page at a time.
 
 ### 9. Feed Parser
 
@@ -555,7 +759,7 @@ Send a message with your own title and text through any configured notification 
 
 **Location:** `/api/admin/media-cleanup`
 
-Scans for orphaned files, duplicates, broken database links and empty directories (by media type, minimum file size and paths).
+Scans for orphaned files, duplicates, broken database links and empty directories (by media type, minimum file size and paths). A media type limits the scan to the folders of its groups. Comics, pictures and games are covered too: images count as media only in picture folders (beside a movie they are artwork), and game folders are only checked for broken links (their scan lists every file).
 
 ### 14. API Testing
 
@@ -603,3 +807,9 @@ Automatic backups and checks are configured in the scheduler (`interval_database
 3. Use **Test Parsing**, **Test Naming** and the **Match Tester** to understand why something isn't found or organized
 4. Check **Statistics → Download Activity** for items downloaded again and again - their downloads never import
 5. Set a strong `webapikey` - it is the login password and the API key
+
+## Appearance and language
+
+* **Theme**: light, dark or automatic (account menu); kept per account.
+* **Language**: English or German (account menu, or the browser's language); metadata texts are translated where the sources have them.
+* The interface uses AdminKit; the footer stays visible at the bottom of the window.

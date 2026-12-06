@@ -8,6 +8,10 @@ All quality profiles require these parameters:
 
 * **name**: Unique identifier for the quality profile
 
+### Games
+
+* **wanted_system**: Game systems wanted games may be added for, for the [[media.games]] groups using this profile (see [Games](Games#wanted-games)). The Add game dialog offers only these systems, and wanted games of other systems aren't searched. Use the system ids of the ROM folders: `nes`, `snes`, `n64`, `gb`, `gbc`, `gba`, `nds`, `psx`, `segaMD`, `segaMS`, `segaGG`, `segaCD`, `sega32x`, `segaSaturn`, `atari2600`, `lynx`, `pce`, `arcade`, `dos`, `windows`, … Empty: all systems. Example: `['snes', 'gba', 'psx', 'dos']`
+
 ## Quality Filtering Parameters
 
 ### Resolution Filtering
@@ -183,12 +187,24 @@ These settings apply to music and audiobook media types and control audio format
   * Common values: `['flac', 'alac', 'wav', 'mp3', 'aac', 'ogg', 'opus', 'm4a', 'm4b']`
   * Example: `['flac', 'mp3']` to accept only FLAC and MP3
 
-* **min_audio_bitrate**: Minimum audio bitrate in kbps to accept (`0` = no minimum)
+* **min_audio_bitrate**: Minimum audio bitrate in kbps to accept (`0` = no minimum). Music and audiobook releases naming a lower bitrate (`192kbps`) are rejected; releases naming none and lossless ones pass
   * Releases below this bitrate are rejected
   * Typical values: `128`, `192`, `256`, `320` for lossy; `0` for lossless (bitrate varies)
   * Default: `0`
 
-* **prefer_lossless**: Give lossless audio formats a significant priority bonus (`true`/`false`)
+* **delay_minutes**: Releases younger than this (publish date) are passed over until a later search - time for a fresh post to reach every Usenet server. Default: `0`
+* **prefer_protocol**: `usenet` or `torrent` - when an item has acceptable releases of both, the preferred protocol is taken first, even with a lower priority; if all of them fail, the others are tried. Empty: no preference (default)
+* **prefer_protocol_wait_hours**: With `prefer_protocol`: a release of the other protocol is only taken once the oldest such release of the item is this many hours old and no preferred one turned up; `0` takes it at once. Default: `0`
+
+**Usenet and torrents with different clients:** in the quality's `[[quality.indexers]]`, give every indexer the download client of its protocol (`template_downloader`), e.g. the Usenet indexers SABnzbd or NZBGet and the torrent indexers qBittorrent. A release only goes to a client of its protocol: if its indexer's entry points to the wrong kind of client, the download is refused and the next release tried; when an indexer has no usable entry, the first entry with a fitting client is used. The **Config Check** lists entries that don't fit.
+
+* **wait_for_cutoff_hours**: While the best acceptable release of an item is below the cutoff, the download waits until the oldest acceptable release is this many hours old, then takes the best one found; a release reaching the cutoff is downloaded at once. Default: `0`
+* **min_seeders**: Torrent releases (torznab) reporting fewer seeders are rejected. Default: `0`
+* **check_nzb_contents**: Before a Usenet release is sent, its NZB is read: a release without a size gets the NZB's (and must fit the path's size limits), a release containing a file of `blocked_release_files` is rejected and the next best one tried. Default: `false`
+* **blocked_release_files**: Extensions that mark a fake release (`check_nzb_contents`). Default (empty): `.exe .lnk .scr .bat .cmd .vbs .js .msi .com .pif`
+* **wait_for_home_release**: Movies: the scheduled missing search starts `home_release_days_before` days before the earliest digital or disc release (TMDB, filled when a movie is added or refreshed); a movie without those dates waits `theatrical_to_home_days` after its cinema release (0: no wait). RSS and manual searches aren't held back. Default: `false`
+* **home_release_days_before**, **theatrical_to_home_days**: see above. Defaults: `0`
+* **prefer_lossless**: Lossless releases (by their audio format, else FLAC, ALAC, WAV, APE, DSD or "lossless" in the name) get +50 priority, above every lossy release (`true`/`false`)
   * When `true`, FLAC/ALAC/WAV releases rank higher than MP3/AAC/OGG
   * Recommended: `true` for audiophile music libraries
   * Default: `false`

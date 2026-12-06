@@ -40,6 +40,7 @@ rss_enabled = true           # Enable RSS feed monitoring
 
 * **max_entries**: Maximum number of results per search (default: `100`)
 * **max_age**: Maximum age of releases in days (`0` = no limit)
+* **protocol**: `usenet` or `torrent`. Empty: guessed from the URL - `torznab` or `torrent` in it means torrent, else Usenet. Set it for Prowlarr or Jackett indexers whose URL doesn't tell. It decides which download clients may take the releases (torrents only go to torrent clients, NZBs only to Usenet clients; `drone` takes both) and `prefer_protocol` of the qualities
 * **add_quotes_for_title_query**: Wrap title searches in quotes for exact matching (`true`/`false`)
 * **output_as_json**: Request JSON format instead of XML (`true`/`false`)
   * Note: Some indexers like Jackett don't support JSON output
