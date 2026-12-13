@@ -70,6 +70,7 @@ Control how searches are performed for missing media.
   * Default: `false`
 
 * **backup_search_for_title**: Enable title-based searches as backup to ID-based searches (`true`/`false`)
+  * Music, audiobooks, books and comics are searched by title only: without it, their searches send no title query (only alternate titles)
   * Provides broader search coverage
   * May increase false positives
   * Default: `false`
@@ -78,6 +79,7 @@ Control how searches are performed for missing media.
 
 * **search_for_alternate_title_if_empty**: Enable alternate title searching when ID-based search yields no results (`true`/`false`)
   * Requires `backup_search_for_alternate_title = true`
+  * Movies and series (searched by ID): when the ID search finds nothing and `search_for_title_if_empty` is off, only the alternate titles are searched (with `search_for_title_if_empty` both)
   * Useful for regional/translated titles
   * Default: `false`
 
@@ -88,6 +90,7 @@ Control how searches are performed for missing media.
 ### Search Optimization
 
 * **exclude_year_from_title_search**: Exclude release year from title-based searches (`true`/`false`)
+  * Movies: title searches send `Title Year` (e.g. `1917 2019`); with this on, only the title. Other media types never add a year
   * Useful when indexers have inconsistent year information
   * May increase matches but also increases false matches
   * Default: `false`
@@ -183,6 +186,7 @@ These settings apply to music and audiobook media types and control audio format
 ### Audio Format Filtering
 
 * **wanted_audio_formats**: Array of accepted audio formats for music/audiobooks
+  * Use the Wanted Audio Formats dropdowns in Quality Preferences to select formats.
   * Empty array = allow all formats
   * Common values: `['flac', 'alac', 'wav', 'mp3', 'aac', 'ogg', 'opus', 'm4a', 'm4b']`
   * Example: `['flac', 'mp3']` to accept only FLAC and MP3
@@ -226,7 +230,7 @@ These settings apply to music and audiobook media types and control audio format
 
 Custom priority reordering rules for specific quality characteristics. Use this to override default priority calculations.
 
-The **Quality Priorities** page of the web interface (`/api/admin/quality-priorities`) writes these rules for you: drag the entries of a profile into the order you want.
+The **Quality Priorities** page of the web interface (`/admin/quality-priorities`) writes these rules for you: drag the entries of a profile into the order you want.
 
 ![Quality Priorities for a video profile](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/quality-priorities.png)
 
@@ -234,7 +238,7 @@ The **Quality Priorities** page of the web interface (`/api/admin/quality-priori
 
 **General Advice:**
 * Check `/api/quality/{name}/{config}` API endpoint for your effective priorities
-* Look into `schema/db/000001_initialize.up.sql` at the end for qualities, their names, and default priorities
+* The qualities, their names, strings, regexes and default priorities are listed and edited on the **Qualities** page (Config Helpers → Qualities, see [Web](Web))
 
 Quality reordering is configured as an array of reorder rules:
 

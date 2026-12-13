@@ -4,7 +4,7 @@ Downloaders are the clients that handle the actual downloads. go_media_downloade
 
 Releases are sent to the client **as a URL** (the indexer's download link or the magnet link) - the client fetches the file itself. Only the `drone` type downloads the NZB/torrent file into a folder.
 
-In the web interface: **Configuration → Downloader** (`/api/admin/config/downloader`), with templates and a connection test.
+In the web interface: **Configuration → Downloader** (`/admin/config/downloader`), with templates and a connection test.
 
 ![Downloader configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-downloader.png)
 
@@ -280,7 +280,7 @@ Downloads whose add call returned no ID are matched by release name. Rows older 
 
 ## Testing a Downloader
 
-The downloader configuration page (`/api/admin/config/downloader`) has a **Test** button per entry that connects and logs in with the entered settings, before saving. The Setup Wizard has the same test.
+The downloader configuration page (`/admin/config/downloader`) has a **Test** button per entry that connects and logs in with the entered settings, before saving. The Setup Wizard has the same test.
 
 ## Integration with Quality Profiles
 

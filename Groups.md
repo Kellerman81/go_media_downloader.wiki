@@ -2,9 +2,11 @@
 
 Media groups define separate collections of movies or TV series with their own quality settings, paths, lists, and automation rules. You can create multiple groups for different purposes (e.g., English movies, German movies, anime series).
 
-In the web interface: **Configuration → Media** (`/api/admin/config/media`).
+In the web interface: **Configuration → Media** (`/admin/config/media`).
 
 ![Media configuration](https://raw.githubusercontent.com/Kellerman81/go_media_downloader/main/docs/screenshots/config-media.png)
+
+Use the Media form dropdowns for `ignore_template_lists`, `replace_template_lists`, and `add_found_list`. Choices come from the lists in the same media group, including names entered in the current form. Select MusicBrainz values for `allowed_release_types` and `mb_media_formats` in the data and import settings. To set `move_unprocessed`, use **Browse…** to pick a folder on the server.
 
 ## General Parameters
 
@@ -14,6 +16,7 @@ All media groups require these core parameters:
 * **subtitle_languages**: Movies and series: after a file was imported, a subtitle of each of these languages (ISO 639-1, e.g. `["en", "de"]`) that isn't beside it yet is downloaded from OpenSubtitles.com (`opensubtitles_api_key` in [General](General)). Default: `[]`
 * **intro_video**: Full path of a video the player shows before each movie or episode of the group that starts from its beginning (not when resuming, casting or over AirPlay); **Skip intro** ends it. Use a format browsers play as it is (MP4 with H.264 and AAC). Several videos: `,` plays them one after another, `|` picks one of them at random each time (missing files are left out), e.g. `/intros/trailer1.mp4|/intros/trailer2.mp4,/intros/cinema.mp4` - a random trailer, then the cinema intro; **Skip intro** skips all of them. Default: empty (none)
 * **display_name**: Name accounts see for the group on the Library, Photos and Games pages, in the Calendar and in the apps (Jellyfin, DLNA, …), e.g. `Filme (Deutsch)` instead of `movie_DE`; the admin pages keep the name. Default: empty (the name)
+* **disable_download**, **disable_share**, **disable_file_delete**: switch downloading, share links and the Library's *Delete with the files* off for this group (movies, series, music, audiobooks, books, comics), for every account including admins. Downloads means the Library's Download buttons and menus, download share links and the downloads of the Jellyfin, Subsonic and Audiobookshelf apps; playing stays. An account without the download or share right (Users) can't use it in any group - the group switch can only take a right away. Removing entries from the lists keeps working without deleting files; existing share links keep working until they expire. Default: `false`
   * Must be unique among both movie and series groups
   * Example: `'EN'`, `'Movies_HD'`, `'Anime'`
 
@@ -42,6 +45,7 @@ All media groups require these core parameters:
   * Example: `'English'`, `'en'`
 
 * **metadata_title_languages**: Array of language/region codes for alternate title import
+  * The Media form offers language and region codes in a dropdown.
   * Common codes: `['US', 'GB', 'DE', 'JP', 'FR', 'ES']` (IMDb and Trakt write the United Kingdom as `GB`; `UK` is read as `GB`)
   * **Important**: Alternate titles are shared across all groups using these codes
   * Example: `['US', 'GB']`
@@ -79,6 +83,7 @@ Define where organized media files are stored. At least one data path is require
 
 * **add_found**: Auto-add discovered media to wanted list (`true`/`false`)
   * When `true`: media found during filesystem scans is automatically tracked
+  * Books not in the database yet are looked up on OpenLibrary by the title and author of the file name (`Author - Title.epub`) and added; comics on Comic Vine / AniList (see [Comics](Comics))
   * Default: `false`
 
 * **add_found_list**: List name to add discoveries to (required if `add_found = true`)
@@ -235,12 +240,62 @@ Define where to scan for existing media files to import and organize.
   * The web interface's **Match Tester** can test and organize the folders in these reason folders
   * Empty: folders stay where they are
 
+* **convert_video** (movies, series, picture groups): convert videos before they are organized. Templates:
+  * `h264`, `h264_1080p`, `h264_720p` (x264, CRF 20)
+  * `h265`, `h265_2160p`, `h265_1080p`, `h265_720p` (x265, CRF 22)
+  * `av1`, `av1_1080p` (SVT-AV1, CRF 30)
+  * `_2160p`, `_1080p` and `_720p` scale larger videos down to that height; smaller ones are never scaled up.
+  * Movies and series become Matroska (`.mkv`) with every audio and subtitle track copied, so the path's `allowed_video_extensions` must contain `.mkv`. Picture groups get MP4 with AAC sound for the browser.
+* **convert_audio** (music, audiobooks): convert audio files before they are matched. Templates:
+  * `flac`, `mp3_320`, `mp3_v0` (VBR V0), `aac_256` (`.m4a`), `opus_128`, `ac3_640`
+  * Tags are copied, and so is the cover for FLAC, MP3 and M4A. The path's `allowed_audio_extensions` must contain the new extension.
+* **convert_image** (picture groups): convert new pictures of the upload folder before the photo scan. Templates:
+  * `jpg`, `jpg_3840` and `jpg_1920` (larger pictures scaled to that longest side), `png`
+  * The picture is turned upright. A JPEG keeps date, camera, position and the XMP data (tags, persons); a PNG keeps no metadata.
+* **Own and changed templates:** the **Conversion** configuration page (Configuration → Conversion, `[[conversion]]` in `config.toml`) adds templates and changes built-in ones. An entry with the name and kind of a built-in template replaces it (**Change** next to a built-in one copies its settings into a new entry); removing the entry brings the built-in one back. Other names add templates, which `convert_video`, `convert_audio` and `convert_image` then offer. Settings of an entry:
+  * `name`: letters, digits, `_` and `-`; `kind`: `video`, `audio` or `image`
+  * `ffmpeg_args`: the encoder arguments, separated by spaces (values can't contain spaces), e.g. `-c:v libx265 -preset slow -crf 20 -tag:v hvc1` or `-c:a libmp3lame -b:a 256k`. The program adds input, stream selection, scaling and output.
+  * `codec`: the result's codec as ffprobe names it; files already in it (and small enough) are left alone
+  * `extension`: the converted file's extension for audio and images (`.mp3`, `.jpg`, ...); videos always become `.mkv` (picture groups `.mp4`)
+  * `extensions` (images): extensions of pictures already in the format, e.g. `['.jpg', '.jpeg']`
+  * `max_height` (videos), `max_side` (images): larger files are scaled down to it, 0 keeps the size
+  * Entries with an empty name or arguments or an unknown kind are reported when the configuration is loaded and not used; of two entries with the same name and kind the first counts.
+* **convert_from**: convert only files of these formats. Use codecs as ffprobe names them (`h264`, `hevc`, `mpeg4`, `mpeg2video`, `vc1`, `wmv3`, `vp9`, `flac`, `alac`, `mp3`, `aac`, `wmav2`, …) or extensions without the dot (`avi`, `wmv`, `heic`, `png`, …). Empty: every file not already in the target format.
+* **convert_originals**: the folder the originals are moved to after a conversion. Empty: they are deleted. Keep this folder outside the media and picture folders, or the originals are found again.
+
+How conversion works:
+* A file already in the target codec is left alone. With a size template it also has to fit that size: `h265_1080p` skips a 1080p H.265 video but scales down a 4K one. A FLAC is not converted again to FLAC, and an MP3 is not converted to `mp3_320` whatever its bitrate.
+* One conversion runs at a time, and the organizer waits for it. Files below the path's `min_video_size` and folders with a `blocked` or `disallowed` word are skipped.
+* A failed conversion leaves the original in place and logs why. That file is not tried again until it changes or the program restarts.
+* The program needs ffmpeg with the encoder, either beside `ffprobe_path` or in PATH. The **Config Check** (Conversion) reports unknown templates and extensions the path doesn't take.
+* Picture uploads written in the last 30 seconds wait for a scan shortly afterwards, so an upload still in progress over WebDAV isn't converted half-written.
+
 **Example:**
 ```toml
 [[media.movies.data_import]]
 template_path = "movies_import"
 enable_unpacking = true
 move_unprocessed = "/downloads/unprocessed"
+convert_video = "h265_1080p"
+convert_from = ["mpeg4", "wmv3", "vc1", "h264"]
+convert_originals = "/downloads/originals"
+```
+
+A changed built-in and an own template:
+```toml
+[[conversion]]
+name = "h265_1080p"
+kind = "video"
+codec = "hevc"
+max_height = 1080
+ffmpeg_args = "-c:v libx265 -preset slow -crf 20 -tag:v hvc1"
+
+[[conversion]]
+name = "mp3_256"
+kind = "audio"
+extension = ".mp3"
+codec = "mp3"
+ffmpeg_args = "-c:a libmp3lame -b:a 256k"
 ```
 
 ## External Lists (lists)

@@ -6,7 +6,7 @@ Welcome to the go_media_downloader wiki!
 
 **New users:** Start with the **[Installation Guide](https://github.com/Kellerman81/go_media_downloader/wiki/Install)** for step-by-step setup instructions for Windows, Linux, or Docker.
 
-The easiest start is the **Setup Wizard** of the web interface (`http://server:9090/api/admin`, user `admin`, password = `webapikey`), which creates media groups, paths, an indexer, a download client and lists. Everything can also be configured in `config.toml` - this wiki describes all settings.
+The easiest start is the **Setup Wizard** of the web interface (`http://server:9090/admin`, user `admin`, password = `webapikey`), which creates media groups, paths, an indexer, a download client and lists. Everything can also be configured in `config.toml` - this wiki describes all settings.
 
 ## Configuration Steps
 
@@ -32,19 +32,21 @@ You can configure these in any order:
 
 10. **[Notification](https://github.com/Kellerman81/go_media_downloader/wiki/Notification)** - Configure notifications (19 services plus running a program) and notification events
 
-11. **[API](https://github.com/Kellerman81/go_media_downloader/wiki/API)** - API endpoints and usage documentation
+11. **[Backup](https://github.com/Kellerman81/go_media_downloader/wiki/Backup)** - Copy new library files to cloud storages with rclone (S3, SFTP, FTP, WebDAV, Google Drive, OneDrive, Box, Azure), optionally removing them locally
+
+12. **[API](https://github.com/Kellerman81/go_media_downloader/wiki/API)** - API endpoints and usage documentation
 
 ## Web Interface, Photos, Games and Apps
 
-12. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Setup wizard, library and player, accounts, sharing, messages, statistics, testing tools and database management
+13. **[Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web)** - Setup wizard, library and player, accounts, sharing, messages, statistics, testing tools and database management
 
-13. **[Photos](https://github.com/Kellerman81/go_media_downloader/wiki/Photos)** - Picture groups: gallery by date, album, place and person, AI tagging with the Immich container, uploads
+14. **[Photos](https://github.com/Kellerman81/go_media_downloader/wiki/Photos)** - Picture groups: gallery by date, album, place and person, AI tagging with the Immich container, uploads
 
-14. **[Games](https://github.com/Kellerman81/go_media_downloader/wiki/Games)** - Game groups: ROMs and PC games played in the browser, covers, wanted games
+15. **[Games](https://github.com/Kellerman81/go_media_downloader/wiki/Games)** - Game groups: ROMs and PC games played in the browser, covers, wanted games
 
-15. **[Comics](https://github.com/Kellerman81/go_media_downloader/wiki/Comics)** - Comic and manga groups like books: Comic Vine and AniList, search and download, the comic reader
+16. **[Comics](https://github.com/Kellerman81/go_media_downloader/wiki/Comics)** - Comic and manga groups like books: Comic Vine and AniList, search and download, the comic reader
 
-16. **[Apps](https://github.com/Kellerman81/go_media_downloader/wiki/Apps)** - WebDAV, Jellyfin API, Subsonic, OPDS, DLNA, desktop player, TV mode, Chromecast and AirPlay
+17. **[Apps](https://github.com/Kellerman81/go_media_downloader/wiki/Apps)** - WebDAV, Jellyfin API, Subsonic, OPDS, DLNA, desktop player, TV mode, Chromecast and AirPlay
 
 ## Optional AI and helper containers
 
@@ -71,4 +73,4 @@ http://server:port/api/quality/qualitytemplatename/groupname?apikey=your_api_key
 
 ## Web Interface
 
-Open `http://server:port/api/admin` (default port: 9090) and log in as `admin` with your `webapikey` as password. See [Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web).
+Open `http://server:port/admin` (default port: 9090) and log in as `admin` with your `webapikey` as password. See [Web](https://github.com/Kellerman81/go_media_downloader/wiki/Web).

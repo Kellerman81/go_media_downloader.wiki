@@ -11,6 +11,7 @@ This guide covers the initial installation and configuration of go_media_downloa
 5. [First Run Configuration](#first-run-configuration)
 6. [Post-Installation Setup](#post-installation-setup)
 7. [Troubleshooting](#troubleshooting)
+8. [Test System (Mock Server)](#test-system-mock-server)
 
 ## Requirements
 
@@ -40,8 +41,7 @@ This guide covers the initial installation and configuration of go_media_downloa
 - UnRAR - RAR archive extraction
 
 **For Building from Source:**
-- Go 1.23 or later
-- GCC/MinGW (for CGO SQLite support)
+- Go 1.26 or later (no C compiler needed: the SQLite driver is pure Go)
 - Make
 
 ### API Keys Required
@@ -124,6 +124,8 @@ services:
       - ./databases:/app/databases  # Database storage
       - ./logs:/app/logs            # Application logs
       - ./config:/app/config        # Configuration files
+      - ./cache:/app/cache          # Covers, thumbnails, game players, streams (can grow to several GB)
+      - ./backup:/app/backup        # Database and config backups
 ```
 
 **Full Configuration (Production Setup):**
@@ -143,6 +145,8 @@ services:
       - ./databases:/app/databases
       - ./logs:/app/logs
       - ./config:/app/config
+      - ./cache:/app/cache          # covers, photo thumbnails, game players, HLS streams
+      - ./backup:/app/backup        # database backups (max_database_backups), config.toml copies
 
       # Optional: Media storage locations (adjust to your paths)
       - /mnt/user/media/movies:/media/movies
@@ -794,6 +798,38 @@ environment:
 sudo chown -R $USER:$USER /opt/go_media_downloader
 sudo chown -R $USER:$USER /path/to/media
 ```
+
+## Test System (Mock Server)
+
+`pkg/mockserver` in the source code is a stand-in for every outside service: the metadata services (TMDB, TheTVDB, OMDb, TVmaze, Trakt; OpenLibrary, Goodreads, Audible, Audnex; MusicBrainz with the Cover Art Archive, AcoustID, Last.fm, Discogs, Deezer, TheAudioDB, iTunes; AniList, Comic Vine, IGDB, TheGamesDB, ScreenScraper; OpenSubtitles; Nominatim for photo places), the media servers (Plex, Jellyfin, Emby), the indexers (Newznab and Torznab), the download clients (SABnzbd, NZBGet, qBittorrent, Transmission/Vuze, Deluge, rTorrent, aria2) and the notification services (Pushover, Pushbullet, Telegram, Join, Prowl, Pushcut, Pushsafer, Simplepush, SendGrid, Mailgun, ntfy, Gotify, Apprise, Discord, Slack, webhook, Signal and mail). With it, a test install searches, downloads, organizes and notifies like a live system, without accounts, API keys or real downloads. Use it with a separate test install, never with your real configuration and database.
+
+**Start the mock server** (needs Go, see [Software Requirements](#software-requirements)):
+
+```bash
+cd pkg/mockserver
+go run . -downloads /tmp/gmd-mock/downloads
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `-addr` | `127.0.0.1:9800` | Address of the mock server and its page |
+| `-smtp` | `127.0.0.1:2525` | Mail server for the `sendmail` notification (empty: off) |
+| `-downloads` | empty | Folder the download clients write finished downloads to, as `<category>/<release>/` (empty: they only report them) |
+| `-sample` | empty | A video file copied as the content of finished video downloads (empty: a small placeholder; the organizer needs a real video to import) |
+| `-complete` | `20s` | How long a download takes |
+| `-example-config` | | Prints the config.toml entries for all mocked services and exits |
+
+**Start go_media_downloader against it** with the environment variable `GMD_MOCK_SERVER`:
+
+```bash
+GMD_MOCK_SERVER=http://127.0.0.1:9800 ./go_media_downloader
+```
+
+Every outgoing request then goes to the mock server (requests to `127.0.0.1` and `localhost` excepted); the log shows a warning at startup. Services with a fixed address (TMDB, Pushover, Slack, ...) answer under their real host name. Services you name by host in the config are given `<name>.mock` host names: `sabnzbd.mock`, `qbittorrent.mock`, `indexer.mock` (NZBs), `torznab.mock` (magnet links), `gotify.mock`, `ntfy.mock`, `webhook.mock`, `signal.mock`, `plex.mock`, `jellyfin.mock`, `emby.mock`, ... `./mockserver -example-config` prints the [general] settings (API keys, media server addresses, watched sync) and a [[downloader]], [[indexers]], [[notification]] and [[paths]] entry for each, ready to copy into the test config.
+
+**What it knows:** an invented catalog with the same ids at every service: movies `tt7700001` to `tt7700005` (TMDB ids 770001 to 770005) and series `tt7700101` to `tt7700103` (TMDB and TheTVDB ids 770101 to 770103) with seasons, episodes and air dates around today. Books: "The Mock Manuscript" by Ada Placeholder (OpenLibrary, Goodreads); audiobooks: "The Mock Recording" by Parker Example (Audible, Audnex, with chapters); music: the album "Placeholder Sessions" by The Mock Ensemble (every music service); comics: the manga "Stub Hunter" and "Placeholder Quest" (AniList, on the list of user `mock`) and "Mock Saga" (Comic Vine); games: "Super Mock World" (SNES; IGDB, ScreenScraper) and "Stub Quest" (Sega Genesis; TheGamesDB). OpenSubtitles has a subtitle for every movie and episode, Nominatim names every position Mockhausen or Placeholder City. Plex, Jellyfin and Emby hold the catalog's movies and series, with the first movie and Mockville S01E01 watched, and remember what the app changes (watched state, favorites, the Plex watchlist, playlists, library refreshes). The indexers offer every catalog title in five qualities; any other search (books, music, audiobooks, comics, games) gets releases named after the search. Covers and images are placeholder pictures.
+
+**A test run:** add a catalog movie in Add Media (search "Mock Heist"), search it, and watch it go to the download client, finish after `-complete`, and be organized from the `-downloads` folder (a [[paths]] entry for that folder as the group's `data_import`). The page `http://127.0.0.1:9800/_mock` lists the messages, downloads and requests that arrived; requests to services the mock doesn't know are marked red. `/_mock/messages`, `/_mock/downloads` and `/_mock/requests` give the same as JSON, `/_mock/mediaservers` the state of the media servers; the button on the page clears everything.
 
 ## Getting Help
 

@@ -295,8 +295,8 @@ A large first list import can raise many `added_to_list` / `added_to_db` events.
 
 ## Testing Notifications
 
-* The notification configuration page (`/api/admin/config/notifications`) has a **Test** button per entry that sends a test message with the entered settings.
-* **Notification Test** (`/api/admin/pushovertest`) sends a custom title/message through any configured notification.
+* The notification configuration page (`/admin/config/notifications`) has a **Test** button per entry that sends a test message with the entered settings.
+* **Notification Test** (`/admin/pushovertest`) sends a custom title/message through any configured notification.
 
 ## Tips
 

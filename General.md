@@ -12,15 +12,16 @@ Application-wide settings for web interface, logging, workers, and performance.
 
 * **webport**: Port for web interface and API (as string, e.g., `"9090"`)
 * **webapikey**: API authentication key for all API endpoints
-* **web_portal_enabled**: Serve the web interface (default: `true`). `false`: no web page at all (login, admin and end-user pages, share links, `/static`); only the REST API (`/api/movies`, `/api/series`, ..., `/api/queue`), the app endpoints (Jellyfin, Subsonic, WebDAV, OPDS, DLNA) and Swagger answer. Turn it back on in `config.toml`; a change applies at once
+* **web_portal_enabled**: Serve the web interface (default: `true`). `false`: no web page at all (login, admin and end-user pages, share links, photo galleries and public photo albums, `/static`); only the REST API (`/api/movies`, `/api/series`, ..., `/api/queue`), the app endpoints (Jellyfin, Subsonic, WebDAV, OPDS, DLNA) and Swagger answer. Turn it back on in `config.toml`; a change applies at once
 * **public_url**: The address the web interface is reached at from outside, e.g. `https://media.example.org`, behind a reverse proxy with its path (`https://example.org/media`). Links in mails and push messages use it (sign in, the page of a message). Empty: the address the web interface was last reached at by a signed-in account (`X-Forwarded-Proto` and `X-Forwarded-Host` of a reverse proxy are honoured, a path prefix isn't); until then mails go out without links. The sign-in page's *Forgot password?* never sets it: a forged `Host` header can't put another address into reset mails.
 * **registration_enabled**: Offer **Request an account** on the login page (default: `false`); needs `user_mail_notification`, since the login goes out by mail - see [Web](Web#my-account).
+* **password_reset_disabled**: Hide **Forgot password?** on the login page (default: `false`), so no account can get a temporary password by mail; admins still set passwords under Users. Without `user_mail_notification` the link is hidden anyway - see [Web](Web#my-account).
 * **password_min_length**: Shortest password a web account may set (default: `10`; less than 8 counts as 8). Checked when a password is set or changed - on the Users page, under My Account and for new accounts; existing passwords keep working.
 * **password_char_classes**: How many of the four kinds of characters a password needs - lowercase letters, uppercase letters, digits, other characters (default: `3`, "3 of 4"; `1` = any password of the minimum length). Letters of every script count (ä, Ö, …).
 
 ### HTTP
 
-* **user_agent**: User-Agent string sent with HTTP requests to external APIs (default: `"go-media-downloader/2.0"`)
+* **user_agent**: User-Agent string sent with HTTP requests to external APIs (default: `"go-media-downloader/2.0"`). A list and a series config entry can send their own instead (`user_agent` there, see [Lists](Lists))
   * Some APIs (e.g., MusicBrainz) require a descriptive User-Agent for identification
 
 ### Logging
@@ -60,6 +61,9 @@ Control parallel processing for different task types:
 * **move_buffer_size_kb**: File copy/move buffer size in KB (default: `1024`)
 * **use_file_buffer_copy**: Enable buffered file copying (default: `false`)
 * **min_free_space_gb**: Free space in GB the library drives keep: no release is sent to the download client while the first data path of its media group has less, and no file is copied into the library when less would remain (moves on the same drive always run). Default: `0` (no check)
+* **storage_check_hours**: How often the scheduled job *Check Storage* looks at every data and import folder of the media, picture and game groups: is it reachable, how much space is free. A folder below `storage_low_space_percent` (low) or `storage_critical_space_percent` (critical) free space, or one that can't be reached, sends the admin notification **Storage alert** - when a folder gets worse, when it is fine again, and once a day while problems stay. Admins choose where it goes under My Account → Messages (default: the bell in the web interface). `0` means 6, `-1` switches the check off. Default: `6`
+* **storage_low_space_percent**: Free space in percent of the drive below which a folder gets a low-space alert; also the default of the Storage Health page. Default: `10`
+* **storage_critical_space_percent**: Free space in percent below which a folder is critical (not above `storage_low_space_percent`). Default: `5`
 
 ### Scheduler
 
@@ -68,7 +72,7 @@ Control parallel processing for different task types:
 
 ### Database
 
-* **max_database_backups**: Maximum number of database backup files to retain (default: `0`, disabled)
+* **max_database_backups**: Maximum number of database backup files to retain (default: `0`, disabled). They are written to `./backup` (Docker: the `/app/backup` volume; map it to a host folder so the backups outlive the container, see [Install](Install))
 * **database_backup_stop_tasks**: Pause tasks during database backup (default: `false`)
 
 ### File Operations
@@ -397,6 +401,8 @@ The same service also writes **lyrics in time** for the player's karaoke mode wh
 * **tar_path**: Path to tar executable (leave empty to use system PATH)
   * Linux/macOS: Pre-installed
   * Windows: Built into Windows 10+ (`tar.exe` in `C:\Windows\System32\`)
+* **rclone_path**: Path to the rclone executable of the [backup targets](Backup) (leave empty to use system PATH). The Docker image contains rclone, so leave it empty there; set it only for another rclone binary, e.g. one in a mounted folder.
+* **rclone_config**: rclone's configuration file with the remotes of the backup targets (create them on the Backup configuration page or with `rclone config`). Empty: `config/rclone.conf` in the app's config folder; if that file doesn't exist but rclone's default (`~/.config/rclone/rclone.conf`) does, that one.
 
 ## Library and Player
 
@@ -404,18 +410,19 @@ The Library page plays everything in the browser. Files the browser can play are
 
 ### Covers and caches
 
-* **cover_cache_dir**: Folder for covers and posters (loaded once from TMDb, TheTVDB, the music and book providers, Plex or Jellyfin). Next to it live the other caches: `emulatorjs`, `scummvm` and `boxedwine` (browser game players), photo thumbnails, converted subtitles, karaoke instrumentals. In Docker map it to a volume. It can be emptied any time; everything is fetched or made again when needed. Default: `./cache/covers`
+* **cover_cache_dir**: Folder for covers and posters (loaded once from TMDb, TheTVDB, the music and book providers, Plex or Jellyfin). Next to it live the other caches: `emulatorjs`, `scummvm` and `boxedwine` (browser game players), photo thumbnails, converted subtitles, karaoke instrumentals. In Docker the default is `/app/cache/covers`, inside the `/app/cache` volume (map it to a host folder, see [Install](Install); it can grow to several GB). It can be emptied any time; everything is fetched or made again when needed. Default: `./cache/covers`
+* **cache_keep_days**: How long the files of a cache folder are kept, as `'folder=days'` entries, e.g. `['subs=30', 'sprites=90']`. The job *Clean up file cache* removes files of these folders made more than that many days ago; they are made again when needed. Folders: `covers`, `subs`, `karaoke`, `photos`, `gamecovers` (ScreenScraper covers in `ss` stay), `sprites`, `gamepacks`. The browser players, the Jellyfin web client and running transcodes are never aged out. Not listed or `0`: kept as long as they are used (game packages: removed after 30 days unused). The Cache Manager shows the retention under the folder.
 
 **System → Cache Manager** lists these folders with their size and empties one at a time (the covers looked up on ScreenScraper are kept), and **Remove unused** deletes covers, thumbnails and subtitles nothing uses any more.
 
 ### Video qualities
 
-* **player_video_profiles**: Qualities offered when a file can't be played as it is (MKV, AVI, …) or a lower bitrate is wanted, and the heights accounts may upscale to. One entry per quality: `name|height|video kbit/s|audio kbit/s`. The height is a maximum: smaller videos keep their size unless the account allows upscaling. Keep the names - accounts store the name of the quality they chose.
+* **player_video_profiles**: Qualities offered when a file can't be played as it is (MKV, AVI, …) or a lower bitrate is wanted, and the heights accounts may upscale to. One entry per quality: `name|height|video kbit/s|audio kbit/s`. The height is a maximum: smaller videos keep their size unless the account allows upscaling. A file is offered the qualities up to its resolution class, the same one the library stores for it: a film cropped from a 16:9 master counts by its width (1920×800 is 1080p, 720×300 480p), other sizes by their height, ultra-wide video above 2.5:1 by its width. Keep the names - accounts store the name of the quality they chose. The **Wizard…** button under the field builds the list: pick per resolution (8K to 360p) the levels Low, Good and Very good (H.264 bitrates with matching audio), optionally the fastest connection to the server (qualities needing more are left out). Existing names are kept for the same height and bitrate, and entries that match no level are listed to keep.
   * Video bitrates for H.264, from good to very good: 4K 16000-45000, 1440p 9000-16000, 1080p 6000-20000, 720p 2000-5000, 480p 1000-2000, 360p 500-1000
   * Audio: 96-128 kbit/s for small qualities, 160-192 for 720p/1080p, 256-320 for 4K
   * The connection needs about video + audio bitrate plus 20 %
   * Default: 15 qualities from `8K 80 Mbps|4320|80000|320` down to `360p|360|700|96`
-* **player_audio_bitrates**: Bitrates (kbit/s) offered for music and audiobooks; files the browser plays (MP3, FLAC, M4A, M4B, OGG, Opus, WAV) are sent as they are, others converted to AAC. Default: `[320, 192, 128, 64]`
+* **player_audio_bitrates**: Bitrates (kbit/s) offered for music and audiobooks, converted to MP3 (at most 320) and offered up to the file's own bitrate. As Original, files the browser plays (MP3, FLAC, M4A, M4B, OGG, Opus, WAV) are sent as they are; lossless files it can't play (ALAC, APE, WavPack, AIFF, DSD) are converted to FLAC (DSD at 88.2 kHz), others to MP3 at 192 kbit/s. The **Wizard…** button offers the bitrates with presets (Music, Audiobooks, Music and audiobooks, Mobile data). Default: `[320, 192, 128, 64]`
 
 ### Limits
 
@@ -592,7 +599,7 @@ Build and start it with `docker compose up -d --build`, then set `karaoke_separa
 
 ## User Notifications
 
-* **user_mail_notification**: Name of a `[[notification]]` entry of type `sendmail`, `mailgun` or `sendgrid`. Accounts with an e-mail address (My Account) also get their messages by mail: a request approved or declined, a requested title downloaded, a reported file handled, an answer of the admin. The entry's sender is used. The mails are HTML with a text part, framed with the brand's icon, name and subtitle; their texts are templates, changed on Configuration → [Mail Templates](Web#mail-templates). Empty: messages only in the web interface (bell icon)
+* **user_mail_notification**: Name of a `[[notification]]` entry of type `sendmail`, `mailgun` or `sendgrid`. Accounts with an e-mail address (My Account) also get their messages by mail: a request approved or declined, a requested title downloaded, a reported file handled, an answer of the admin. Admins get their messages (account requests, requests, reports, messages, uploads, storage alerts, connection problems) by mail the same way when they chose mail for them. The entry's sender is used. The mails are HTML with a text part, framed with the brand's icon, name and subtitle; their texts are templates, changed on Configuration → [Mail Templates](Web#mail-templates). Empty: messages only in the web interface (bell icon)
 * **user_push_notification**: Name of a `[[notification]]` entry of type `ntfy`, `pushover` or `telegram`. Accounts enter their own recipient (ntfy topic, Pushover user key or Telegram chat ID) on My Account and choose per event what is pushed; the entry's server, app token or bot is used. Empty: no push messages
 * **admin_contact_notifications**: Names of `[[notification]]` entries that pass on the messages accounts send the admin from My Account (reason and text). Every message is also kept in the **Inbox** (tab Messages). Example: `["pushover-admin"]`
 * **upload_dir**: Folder accounts with the upload feature put files of any kind in (My Account → Upload), each into `<upload_dir>/<account>/`. Nothing goes into the library by itself: the admin screens them in the **Inbox** (tab Uploads: download or delete; every file still there counts as open, also on the bell) and moves what he keeps into the media folders. In Docker map it to a volume; not one of the media folders. Default: empty (no uploads besides pictures)
@@ -600,7 +607,7 @@ Build and start it with `docker compose up -d --build`, then set `karaoke_separa
 
 ## Photos and Games
 
-* Photos: `photo_scan_hours`, `photo_place_lookup`, `photo_ai_url` - see **[Photos](Photos)** (with the Immich machine-learning container)
+* Photos: `photo_scan_hours`, `photo_place_lookup`, `photo_map_tiles`, `photo_ai_url` - see **[Photos](Photos)** (with the Immich machine-learning container)
 * Games: `game_scan_hours`, `igdb_client_id`, `igdb_client_secret`, `screenscraper_devid`, `screenscraper_devpassword`, `screenscraper_user`, `screenscraper_password`, `game_cover_lookups_per_day`, `thegamesdb_apikey` - see **[Games](Games)**
 * Comics: `comic_vine_apikey` - Comic Vine API key for comic series (manga come from AniList without a key) - see **[Comics](Comics)**
 
@@ -816,6 +823,8 @@ unrar_path = ""
 7zip_path = ""
 unzip_path = ""
 tar_path = ""
+rclone_path = ""
+rclone_config = ""
 
 [imdbindexer]
 indexed_types = ["movie", "tvMovie", "tvSeries"]

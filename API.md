@@ -5200,15 +5200,15 @@ Used by the web interface: these need a login session (and for POST the CSRF tok
 
 | Method | Path | Summary |
 |---|---|---|
-| GET | `/api/admin` | [Web only] Web interface (HTML) |
-| GET | `/api/admin/statistics` | [Web only] Statistics page (HTML) |
-| POST | `/api/admin/table/{name}/delete/{index}` | [Web only] Delete a table row (web interface) |
-| POST | `/api/admin/table/{name}/insert` | [Web only] Insert a table row (web interface) |
-| POST | `/api/admin/table/{name}/update/{index}` | [Web only] Update a table row (web interface) |
+| GET | `/admin` | [Web only] Web interface (HTML) |
+| GET | `/admin/statistics` | [Web only] Statistics page (HTML) |
+| POST | `/admin/table/{name}/delete/{index}` | [Web only] Delete a table row (web interface) |
+| POST | `/admin/table/{name}/insert` | [Web only] Insert a table row (web interface) |
+| POST | `/admin/table/{name}/update/{index}` | [Web only] Update a table row (web interface) |
 
-#### `GET /api/admin`
+#### `GET /admin`
 
-Returns the dashboard of the web interface as HTML; opens the setup wizard while the configuration still has its initial placeholders. Web interface only: needs a login session cookie from /api/login and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
+Returns the dashboard of the web interface as HTML; opens the setup wizard while the configuration still has its initial placeholders. Web interface only: needs a login session cookie from /login and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
 
 Responses: `200` HTML content (string); `401` Unauthorized (api.Jsonerror)
 
@@ -5220,9 +5220,9 @@ Responses: `200` HTML content (string); `401` Unauthorized (api.Jsonerror)
 
 </details>
 
-#### `GET /api/admin/statistics`
+#### `GET /admin/statistics`
 
-Returns the statistics dashboard of the web interface as HTML. Web interface only: needs a login session cookie from /api/login and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
+Returns the statistics dashboard of the web interface as HTML. Web interface only: needs a login session cookie from /login and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
 
 Responses: `200` Statistics dashboard HTML (string); `500` Internal server error (string)
 
@@ -5234,9 +5234,9 @@ Responses: `200` Statistics dashboard HTML (string); `500` Internal server error
 
 </details>
 
-#### `POST /api/admin/table/{name}/delete/{index}`
+#### `POST /admin/table/{name}/delete/{index}`
 
-Deletes a row of a database table from the web interface's table editor. Web interface only: needs a login session cookie from /api/login plus the session's CSRF token (X-CSRF-Token header), and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
+Deletes a row of a database table from the web interface's table editor. Web interface only: needs a login session cookie from /login plus the session's CSRF token (X-CSRF-Token header), and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
@@ -5256,9 +5256,9 @@ Responses: `200` Result of the delete (api.Jsonoperation); `400` {'success':fals
 
 </details>
 
-#### `POST /api/admin/table/{name}/insert`
+#### `POST /admin/table/{name}/insert`
 
-Inserts a row into a database table from the web interface's table editor (form or JSON). Web interface only: needs a login session cookie from /api/login plus the session's CSRF token (X-CSRF-Token header), and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
+Inserts a row into a database table from the web interface's table editor (form or JSON). Web interface only: needs a login session cookie from /login plus the session's CSRF token (X-CSRF-Token header), and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
@@ -5278,9 +5278,9 @@ Responses: `200` Result of the insert (api.Jsonoperation); `400` {'success':fals
 
 </details>
 
-#### `POST /api/admin/table/{name}/update/{index}`
+#### `POST /admin/table/{name}/update/{index}`
 
-Updates a row of a database table from the web interface's table editor. Web interface only: needs a login session cookie from /api/login plus the session's CSRF token (X-CSRF-Token header), and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
+Updates a row of a database table from the web interface's table editor. Web interface only: needs a login session cookie from /login plus the session's CSRF token (X-CSRF-Token header), and does not accept the apikey, so it cannot be called from Swagger or with ?apikey=.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|

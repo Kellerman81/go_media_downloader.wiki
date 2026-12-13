@@ -8,10 +8,17 @@ All paths require these parameters:
 
 * **name**: Unique identifier for the path
 * **path**: Absolute directory path for media storage
+* **min_free_space_gb**: Reserve for the destination drive in GB. A positive value overrides the General setting for the path. Set it to `0` to inherit [General](General). The downloader checks the first library path of the group. The organizer checks the destination drive before cross-drive copies. Same-drive renames can continue.
+
+Use **Browse…** next to the Media Storage Directory (`path`), Presort Directory Path and Replaced Files Directory fields to select folders on the server; **Check Path** below the storage directory checks that the folder exists and is writable. Under File Permissions, select an owner, group, or public-access preset, or enter an octal mode in `set_chmod` and `set_chmod_folder`.
+
+A path is used as a **library folder** (`data` of a media group), an **import folder** (`data_import`) or a **download folder** (`template_path_nzb` of a quality's indexer). The header of each path shows its uses as **Library**, **Import** and **Download** badges (hover for the groups and qualities). Every setting has badges for the uses it is read for, and **Folder use** shows only the settings of one use: a setting on a path used otherwise is ignored. A download path uses only its folder. The quality control settings (`check_runtime`, `delete_wrong_language`, `max_runtime_difference`, `delete_wrong_runtime`, `allowed_languages`, `detect_audio_language`, `audio_language_source`) count on both the import path and the library path the file goes to: a check is on when either path turns it on, and for `allowed_languages`, `max_runtime_difference` and `audio_language_source` the library path's value wins where both have one.
 
 ## File Extension Filters
 
 Control which file types are processed and renamed.
+
+**Replace with common extensions** replaces the entries in the selected extension list in the form. Review the list and save to apply it.
 
 ### Video Extensions
 
@@ -58,6 +65,7 @@ Control which file types are processed and renamed.
 
 * **delete_disallowed**: Delete source folder if disallowed patterns are found (`true`/`false`)
   * **Warning**: Deletes the entire source folder!
+  * Music and audiobooks: the album folder is deleted when its path or a file in it matches `disallowed`; the import folder itself never
 * **delete_wrong_language**: Delete files with incorrect audio languages (`true`/`false`)
 * **delete_wrong_runtime**: Delete files that fail runtime verification (`true`/`false`)
 * **cleanup_size_mb**: Delete folders smaller than this size in MB
@@ -141,6 +149,7 @@ Manage how quality upgrades are handled.
   * Prevents excessive searching
   * `0` = check every time
 * **missing_scan_interval**: Days between missing file searches per media item
+  * Games: the days between searches of a wanted game (`0`: every 12 hours)
 * **missing_scan_release_date_pre**: Days before/after release date to start searching
   * `0` = search immediately for all
   * Positive value = start X days before release
@@ -172,6 +181,7 @@ Move replaced files to archive instead of deleting.
   * Example: `0644` for rw-r--r--
 * **set_chmod_folder**: Directory permissions in octal format (default: `0777`)
   * Example: `0755` for rwxr-xr-x
+* Both apply to organized media of every type, to imported games (files and new folders) and to uploaded pictures (Photos upload, PhotoSync, gallery uploads: the permissions of the library or upload folder the file goes to). Unset, games keep `0755` folders and pictures `0644` files.
 
 ## Example Configurations
 

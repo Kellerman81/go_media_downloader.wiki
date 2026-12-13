@@ -18,6 +18,8 @@ Time-based intervals: `"<number><unit>"`
 * **h** = hours (e.g., `"8h"` = every 8 hours)
 * **d** = days (e.g., `"3d"` = every 3 days)
 
+In the Scheduler page, enter a number and choose minutes, hours, or whole days. Choose **— not set —** or delete the number to clear an interval. Saved compound intervals open under **Existing custom interval**. Choose **— not set —** to clear a compound interval. The form saves the same `interval_*` strings in TOML. Cron expressions are edited separately.
+
 **Note**: Intervals are based on start time, not specific times of day.
 
 ### Cron Format
@@ -187,7 +189,7 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
 
 Photos and Games have their own scan intervals in `[general]` (`photo_scan_hours`, `game_scan_hours`), see [Photos](Photos) and [Games](Games).
 
-Jobs without a scheduler setting: **Find Suggestions** runs daily while `suggestions_enabled` is on ([Suggestions](Web#suggestions)); **Run Exports** checks every 15 minutes while an export has an interval ([Exports](Lists#exports)).
+Jobs without a scheduler setting: **Find Suggestions** runs daily while `suggestions_enabled` is on ([Suggestions](Web#suggestions)); **Run Exports** checks every 15 minutes while an export has an interval ([Exports](Lists#exports)); **Run Backups** runs hourly while a backup target is enabled ([Backup](Backup)).
 
 ## Example Configurations
 

@@ -15,6 +15,8 @@ All lists require these parameters:
 * `export`: the titles of those media lists are added to that list; nothing is imported
 * `both`: both ways
 
+**user_agent** - the User-Agent sent when fetching this list, instead of the general `user_agent` (Configuration → General). Use it when a site blocks the general one. It applies to the list's own URL (`imdbcsv`, `newznabrss`, `rottentomatoes`, `letterboxd`, `moviescraper` and chart pages, whose scrapers otherwise send a browser User-Agent) and to the `radarrlist`, `sonarrlist`, `kitsuanime`, `myanimelist` and `tvdbfavorites` lists. Trakt, TMDB, Plex and Jellyfin lists keep the general one. Empty (default): unchanged.
+
 Where export writes: TMDB - the first `tmdb_list`, as the account authorized under **Config → TMDB Authenticate**; Trakt - `trakt_username`'s list `trakt_list_name` (or `watchlist`), as the account authorized under **Trakt Authenticate**; Plex - the watchlist of the `plex_token`'s account, only titles the Plex server has (Plex knows a title by its own ID, which only the server's items give); Jellyfin and Emby - the favorites of `jellyfin_username` (what `jellyfinwatchlist` / `embywatchlist` reads), only titles that server has. Removals aren't passed on either way. The export runs with the list's import job.
 
 ## Common Filter Parameters
@@ -399,6 +401,30 @@ url = "http://192.168.1.100:7878"
 api_key = "your_radarr_api_key"
 ```
 
+### 8c. Mapped RSS Feed (`rssmapped`)
+
+Any RSS or Atom feed (`url`) whose items name movies or series: a blog's "new on disc" feed, a site's watchlist feed, a feed of a forum section. The `rss_*` settings say where an item keeps what the list needs (Configuration → Lists, section **RSS Feed Mapping**). A field is an element of the `<item>` (RSS) or `<entry>` (Atom) by its name without namespace prefix (`title`, `link`, `guid`, `description`, `id` for `<imdb:id>`), or `element@attribute` for an attribute (`enclosure@url`, `link@href` in Atom). Several fields, comma-separated: the first one with a value counts.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `rss_title_field` | `title` | the field with the title |
+| `rss_title_regex` | empty | a regular expression on the title, with named groups `(?P<title>…)` and `(?P<year>…)` (without names, group 1 is the title); empty: the title as it is, a year in brackets at its end (`Heat (1995)`, `Heat [1995]`) is taken as the year |
+| `rss_year_field` | empty | a field whose text contains the year (the first year 1800–2099 in it) |
+| `rss_imdb_field` | empty | the field(s) searched for an IMDb id (`tt1234567`); empty: every element and attribute of the item |
+| `rss_tvdb_field` | empty | a field whose first number is the TVDB id (series) |
+
+Movie groups add the IMDb id of an item, or look the movie up by title and year when there is none (titles that can't be matched are logged). Series groups add a series by its TVDB id, else by its title. `limit` caps the number of items read.
+
+```toml
+[[lists]]
+name = "New releases blog"
+type = "rssmapped"
+enabled = true
+url = "https://example.org/feed/"
+rss_title_regex = '^(?:New: )?(?P<title>.+?) \((?P<year>\d{4})\)'
+rss_imdb_field = "link, description"
+```
+
 ### 9. Series Config File
 
 Define custom TV series lists in TOML files.
@@ -430,6 +456,7 @@ disallowedname = []                               # names that must NOT match th
 identifiedby = "ep"        # "ep" (S01E01) or "date" (daily shows)
 source = "tvdb"            # "tvdb", "scraper", "theporndb" or "none"
 target = ""                # optional own library path (must be a configured path)
+user_agent = ""            # optional User-Agent for this entry's scraper (source = "scraper"); empty: the scraper's browser User-Agent
 dont_upgrade = false
 dont_search = false
 search_specials = false    # also search season 0
@@ -447,7 +474,7 @@ upgrade = true          # false = every series defaults to dont_upgrade = true
 
 A value in the entry always wins, also `dont_search = false` against `search = false`.
 
-Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/api/admin/seriesconfig`) edits these files: **File defaults** above each file's series sets `[global]`, values that come from it are marked, and saves only the fields an entry sets, so untouched series keep following `[global]`.
+Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/admin/seriesconfig`) edits these files: **File defaults** above each file's series sets `[global]`, values that come from it are marked, and saves only the fields an entry sets, so untouched series keep following `[global]`.
 
 **Series from a website (`source = "scraper"`):**
 
@@ -1025,6 +1052,7 @@ An `[[export]]` (**Configuration → Export**, run and watched on **Library Task
 * `filter_people` - cast members (movies, series), artists (music) or authors (audiobooks), full names, case does not matter
 * `filter_folders` - folders as the server sees them: entries with a file below one; `m3u`/`pls` then take only the files below them
 * `filter_watched` - `watched` (every file played to the end) or `unwatched`, by the account `filter_account` (default `admin`)
+* `filter_rating` - one range of ratings (a single value, not a list): `5.5-9`, `7-` (from), `-6` (up to); a decimal comma works too. Movies by their vote average, series by `filter_rating_by` (`user`: Trakt/TVmaze, the default; `site`: TheTVDB), both 0-10; audiobooks by their average rating (0-5). Titles without a rating are left out; music has no rating
 
 **Targets** (`target`):
 * `list` - a `[[lists]]` entry (`target_list`) of type `tmdblist` / `tmdbshowlist` (its first `tmdb_list`, as the TMDB account of TMDB Authenticate), `traktpublicmovielist` / `traktpublicshowlist` (`trakt_username`'s `trakt_list_name`, or `watchlist`, as the Trakt account of Trakt Authenticate), `plexwatchlist` (the watchlist of its Plex token), `jellyfinwatchlist` or `embywatchlist` (the favorites of its Jellyfin or Emby user)
@@ -1033,6 +1061,7 @@ An `[[export]]` (**Configuration → Export**, run and watched on **Library Task
   * `path_map`: the playlist is played on another system (a PC, a TV, a NAS share), which sees the files under other paths. Each entry maps the beginning of a path, `'server path=target path'`; the longest that fits wins, others stay as they are. In Docker the server path is the container's.
   * `path_style`: `auto` (default: backslashes and CRLF line ends when the mapped path is a Windows one - a drive like `Z:` or a share like `\\nas`), `windows` or `posix` (slashes).
   * `playlist_per_folder`: besides `target_file`, one playlist per series (series), per artist and per album (music), or per author and per book (audiobooks), in the folder of `target_file` and with its extension (`Artist.m3u8`, `Artist - Album.m3u8`). Ignored for movies.
+  * `for_accounts`: offer the playlist to the accounts on **My Account → Exports**: they download it with the paths as their own computer reaches the server's folders. Each account maps the server's data folders once there; the page proposes `\\<server>\<folder>` (Windows) or `smb://<server>/<folder>` (others, e.g. for VLC) from the address the browser reached the server under. Without a mapping `path_map` applies. Only accounts that see all media groups of the export completely (not just some folders) get it; a `playlist` source only its owner. Such an export needs no `target_file` while `enabled` is off (it then only serves the accounts). Default: `false`
   * music: the album's tracks in disc and track order, labelled `Artist - Album - Track`; audiobooks: their parts in order. `csv`/`json` of music and audiobooks have the artist or author instead of the IDs.
 * `plex_playlist` / `jellyfin_playlist` / `emby_playlist` - `playlist_name` on the Plex, Jellyfin or Emby server of the general settings (`plex_server_url`/`plex_token`, `jellyfin_server_url`/`jellyfin_token`, `emby_server_url`/`emby_token`; Jellyfin and Emby also `jellyfin_user`, the user on that server); created when missing
 
