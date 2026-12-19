@@ -26,7 +26,7 @@ template_path = "games_downloads"    # optional: where the download client puts 
 
 3. Give accounts the group: on the **Users** page add `game_Games` to their media groups.
 
-The folders are scanned every `game_scan_hours` (and two minutes after the start); the Games page has a **Scan now** button. A scan only reads the folders, not the files.
+The folders are scanned every 12 hours (and two minutes after the start; job *Scan Games*, `interval_game_scan` / `cron_game_scan` in the [Scheduler](Scheduler)); the Games page has a **Scan now** button. A scan only reads the folders, not the files.
 
 ### Folder layouts
 
@@ -71,6 +71,8 @@ Reload the page with Ctrl+Shift+R (fetches the emulator anew). In Brave, switch 
 
 Admins can **Delete** a game in its dialog or its menu (right click, or the **⋮** of its card): the game's file is deleted from the disk (an unpacked game's whole folder, a multi-file console dump's folder), and the game leaves the list. Only files inside the collection's folders are deleted.
 
+To delete several games at once, click **Select** next to **Scan now**: a click on a game now selects it (**All on this page** selects the page's games), and **Delete** in the blue bar deletes the selected games after a confirmation. **Done** ends the selection. Not during a scan or unpack.
+
 ## Unpack
 
 Admins can **Unpack** a zipped game in its dialog: the ZIP becomes a folder of its name beside it (without the ZIP's single top folder), the ZIP is deleted, and the game keeps its favorite and play history. The scan lists the folder as one game by its main file (disc image or playlist, C64 disk, DOS program); playing and downloading send the folder as a ZIP.
@@ -102,7 +104,6 @@ The job **Games: Downloads and Covers** runs every 30 minutes: imports finished 
 
 ## Settings ([general])
 
-* **game_scan_hours**: How often the game folders are scanned. Default: `12`
 * **igdb_client_id** / **igdb_client_secret**: A Twitch developer application (free: [dev.twitch.tv/console](https://dev.twitch.tv/console), OAuth redirect `http://localhost`, category Application Integration) - needed to add wanted games.
 * **screenscraper_devid** / **screenscraper_devpassword**: ScreenScraper developer credentials for ROM covers.
 * **screenscraper_user** / **screenscraper_password**: optional ScreenScraper account (more requests per day, faster).

@@ -4,12 +4,12 @@ Besides the web interface, the library can be used from apps and devices. Each a
 
 | Access | Address | For | Setting |
 |---|---|---|---|
-| WebDAV | `<web address>/dav` | Infuse, VLC, nPlayer, Finder, Explorer, file managers | `serve_webdav` |
-| Jellyfin API | `<web address>/jellyfin` | Jellyfin apps (mobile, TV), Infuse, Swiftfin, Findroid, Jellyfin's web client | `serve_jellyfin` |
-| Audiobookshelf API | `<web address>/audiobookshelf` | the Audiobookshelf app (Android, iPhone), Plappa, BookPlayer, NovelWave, ShelfPlayer, Lissen | `serve_audiobookshelf` |
-| Subsonic API | `<web address>/subsonic` | play:Sub, Substreamer, Amperfy, Symfonium, DSub, Feishin | `serve_subsonic` |
-| OPDS | `<web address>/opds` | KOReader, Moon+ Reader, Librera, Thorium, Panels | `serve_opds` |
-| DLNA/UPnP | announced in the network | smart TVs, consoles, VLC, other DLNA players | `serve_dlna` |
+| WebDAV | `<web address>/dav` | Infuse, VLC, nPlayer, Owlfiles, FE File Explorer, Cyberduck, WinSCP, Finder, Explorer, file managers | `serve_webdav` |
+| Jellyfin API | `<web address>/jellyfin` | Jellyfin apps (mobile, TV), Infuse, Swiftfin, Findroid, Streamyfin, Fladder, Finamp, Jellyfin's web client | `serve_jellyfin` |
+| Audiobookshelf API | `<web address>/audiobookshelf` | the Audiobookshelf app (Android, iPhone), Plappa, BookPlayer, NovelWave, ShelfPlayer, Prologue, AudioBooth, Absorb, Fable Frog, Lissen, yaabsa (Windows, Linux) | `serve_audiobookshelf` |
+| Subsonic API | `<web address>/subsonic` | play:Sub, Substreamer, Amperfy, Narjo, Symfonium, Ultrasonic, Tempo, DSub, Feishin, Supersonic | `serve_subsonic` |
+| OPDS | `<web address>/opds` | KOReader, Readest, Moon+ Reader, Librera, PocketBook, KyBook 3, Thorium, Foliate, Panels | `serve_opds` |
+| DLNA/UPnP | announced in the network | smart TVs, consoles, VLC, BubbleUPnP, Kodi, other DLNA players | `serve_dlna` |
 
 ## Settings
 
@@ -30,7 +30,7 @@ Besides the web interface, the library can be used from apps and devices. Each a
 * **Subsonic**: switch on the app's **legacy authentication** (the password itself is sent). Subsonic's token login needs the plain password on the server; accounts' passwords are stored as hashes, so the token login only works for the built-in `admin` login (password = `webapikey`).
 * **Subsonic and Now Playing**: a song an app streams shows in **Now Playing** until its length has passed (apps report no position; it is estimated), and the next song of the same app replaces it. The history counts a song when the app scrobbles it.
 * **Plays from apps**: Jellyfin and Audiobookshelf apps report their playback. Now Playing shows it, and the account's history and the play statistics count a play once 5% of the file has been played, like in the Library player. Subsonic apps count a song when they scrobble it. Positions an Audiobookshelf app syncs from offline listening update the resume point only.
-* The **Help** page (**Apps and devices**) lists these apps per protocol with the account's own addresses; **My Account → Apps and devices** shows the addresses and links there.
+* The **Help** page (**Apps and devices**) starts with **Which app for what**: a row per kind of media the account has (movies, series, music, audiobooks, books, comics, photos) with its groups and the servers that play it, the best fit first (music: Subsonic, audiobooks: Audiobookshelf, books and comics: OPDS, movies and series: Jellyfin; then Jellyfin, DLNA and WebDAV). Below, a card per server that is switched on and serves something of the account's, with what it serves, the account's address and the steps for each app, with download buttons per platform (Windows, macOS, Linux; the App Store and Google Play page for iPhone/iPad and Android) where the app exists there. **My Account → Apps and devices** shows the addresses and links there.
 * **Behind a reverse proxy** (Traefik, nginx, …): the paths `/dav`, `/jellyfin`, `/audiobookshelf`, `/subsonic`, `/opds`, `/photosync` and `/gallerydav` must be passed to the program like the web interface (`/`, `/admin`, `/library`, …, `/api`). WebDAV also needs the methods `PROPFIND`, `MOVE`, `COPY`, `MKCOL` and `DELETE` passed.
 
 ## Desktop player and TV mode

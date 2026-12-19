@@ -17,6 +17,8 @@ All media groups require these core parameters:
 * **intro_video**: Full path of a video the player shows before each movie or episode of the group that starts from its beginning (not when resuming, casting or over AirPlay); **Skip intro** ends it. Use a format browsers play as it is (MP4 with H.264 and AAC). Several videos: `,` plays them one after another, `|` picks one of them at random each time (missing files are left out), e.g. `/intros/trailer1.mp4|/intros/trailer2.mp4,/intros/cinema.mp4` - a random trailer, then the cinema intro; **Skip intro** skips all of them. Default: empty (none)
 * **display_name**: Name accounts see for the group on the Library, Photos and Games pages, in the Calendar and in the apps (Jellyfin, DLNA, …), e.g. `Filme (Deutsch)` instead of `movie_DE`; the admin pages keep the name. Default: empty (the name)
 * **disable_download**, **disable_share**, **disable_file_delete**: switch downloading, share links and the Library's *Delete with the files* off for this group (movies, series, music, audiobooks, books, comics), for every account including admins. Downloads means the Library's Download buttons and menus, download share links and the downloads of the Jellyfin, Subsonic and Audiobookshelf apps; playing stays. An account without the download or share right (Users) can't use it in any group - the group switch can only take a right away. Removing entries from the lists keeps working without deleting files; existing share links keep working until they expire. Default: `false`
+* **precache**: caches the *Precache Media Files* job builds ahead for this group instead of on demand (`covers`, `subs`, `sprites`, `photos`, `gamecovers`, `karaoke` - which ones depends on the group type). **Karaoke takes a lot of space:** it keeps an instrumental of every song of the group from the separation service (`karaoke_separation_url`), about as much space as the music itself. Set a retention for `karaoke` in `cache_keep_days` ([General](General)) so the ones not played are removed again; the configuration page shows this warning under the setting of music groups. Default: empty (on demand)
+* **archive_path**: folder that [Stale Media](Web#stale-media) (Library Tasks) moves this group's entries to (movies, series, music, audiobooks). The entry's folder keeps its place below the group's data path. It may be on another disk or share: the files are copied, checked and then removed. Empty: Stale Media only offers delete. Default: empty
   * Must be unique among both movie and series groups
   * Example: `'EN'`, `'Movies_HD'`, `'Anime'`
 
@@ -240,6 +242,7 @@ Define where to scan for existing media files to import and organize.
   * The web interface's **Match Tester** can test and organize the folders in these reason folders
   * Empty: folders stay where they are
 
+* A single file of the library can also be converted by hand: **Convert** in its Library details (see [Web](Web)).
 * **convert_video** (movies, series, picture groups): convert videos before they are organized. Templates:
   * `h264`, `h264_1080p`, `h264_720p` (x264, CRF 20)
   * `h265`, `h265_2160p`, `h265_1080p`, `h265_720p` (x265, CRF 22)

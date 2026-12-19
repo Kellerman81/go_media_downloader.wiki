@@ -11,12 +11,13 @@ Application-wide settings for web interface, logging, workers, and performance.
 ### Web Interface
 
 * **webport**: Port for web interface and API (as string, e.g., `"9090"`)
-* **webapikey**: API authentication key for all API endpoints
-* **web_portal_enabled**: Serve the web interface (default: `true`). `false`: no web page at all (login, admin and end-user pages, share links, photo galleries and public photo albums, `/static`); only the REST API (`/api/movies`, `/api/series`, ..., `/api/queue`), the app endpoints (Jellyfin, Subsonic, WebDAV, OPDS, DLNA) and Swagger answer. Turn it back on in `config.toml`; a change applies at once
+* **webapikey**: API authentication key for all API endpoints, the password of the built-in `admin` login while no account has the admin role, and the key that resets an admin account's password on the login page (`/login/admin-reset`). A new config file gets a random key (see [Web](Web#accessing-the-web-interface) for the first start)
+* **web_portal_enabled**: Serve the web interface (default: `true`). `false`: no web page at all (login, admin and end-user pages, share links, photo galleries and public photo albums, `/static`); only the REST API (`/api/movies`, `/api/series`, ..., `/api/queue`), the app endpoints (Jellyfin, Subsonic, WebDAV, OPDS, DLNA) and Swagger answer. Turn it back on in `config.toml`, then restart the program; with **enable_file_watcher** on, saving the file is enough (the page that turns you away says which applies)
 * **public_url**: The address the web interface is reached at from outside, e.g. `https://media.example.org`, behind a reverse proxy with its path (`https://example.org/media`). Links in mails and push messages use it (sign in, the page of a message). Empty: the address the web interface was last reached at by a signed-in account (`X-Forwarded-Proto` and `X-Forwarded-Host` of a reverse proxy are honoured, a path prefix isn't); until then mails go out without links. The sign-in page's *Forgot password?* never sets it: a forged `Host` header can't put another address into reset mails.
 * **registration_enabled**: Offer **Request an account** on the login page (default: `false`); needs `user_mail_notification`, since the login goes out by mail - see [Web](Web#my-account).
 * **password_reset_disabled**: Hide **Forgot password?** on the login page (default: `false`), so no account can get a temporary password by mail; admins still set passwords under Users. Without `user_mail_notification` the link is hidden anyway - see [Web](Web#my-account).
 * **password_min_length**: Shortest password a web account may set (default: `10`; less than 8 counts as 8). Checked when a password is set or changed - on the Users page, under My Account and for new accounts; existing passwords keep working.
+* **require_two_factor**: Accounts that must set up a second login factor (an authenticator app or a passkey, My Account → Security, see [Web](Web#my-account)): `""` nobody (each account decides, default), `"admins"`, `"all"`. Until it has one, such an account only reaches My Account; `"admins"` and `"all"` include the built-in `admin` login. The REST API's `apikey` and the app logins (WebDAV, Jellyfin, Subsonic, …) ask no second factor.
 * **password_char_classes**: How many of the four kinds of characters a password needs - lowercase letters, uppercase letters, digits, other characters (default: `3`, "3 of 4"; `1` = any password of the minimum length). Letters of every script count (ä, Ö, …).
 
 ### HTTP
@@ -61,9 +62,9 @@ Control parallel processing for different task types:
 * **move_buffer_size_kb**: File copy/move buffer size in KB (default: `1024`)
 * **use_file_buffer_copy**: Enable buffered file copying (default: `false`)
 * **min_free_space_gb**: Free space in GB the library drives keep: no release is sent to the download client while the first data path of its media group has less, and no file is copied into the library when less would remain (moves on the same drive always run). Default: `0` (no check)
-* **storage_check_hours**: How often the scheduled job *Check Storage* looks at every data and import folder of the media, picture and game groups: is it reachable, how much space is free. A folder below `storage_low_space_percent` (low) or `storage_critical_space_percent` (critical) free space, or one that can't be reached, sends the admin notification **Storage alert** - when a folder gets worse, when it is fine again, and once a day while problems stay. Admins choose where it goes under My Account → Messages (default: the bell in the web interface). `0` means 6, `-1` switches the check off. Default: `6`
-* **storage_low_space_percent**: Free space in percent of the drive below which a folder gets a low-space alert; also the default of the Storage Health page. Default: `10`
-* **storage_critical_space_percent**: Free space in percent below which a folder is critical (not above `storage_low_space_percent`). Default: `5`
+* The scheduled job *Check Storage* (every 6 hours; `interval_storage_check` / `cron_storage_check` in the [Scheduler](Scheduler)) looks at every data and import folder of the media, picture and game groups: is it reachable, how much space is free. A folder below `storage_low_space_percent` (low) or `storage_critical_space_percent` (critical) free space, or one that can't be reached, sends the admin notification **Storage alert** - when a folder gets worse, when it is fine again, and once a day while problems stay. A folder whose incident is muted (Incidents page) only sends one when it gets worse (low to critical) or is fine again. Admins choose where it goes under My Account → Messages (default: the bell in the web interface).
+* **storage_low_space_percent**: Free space in percent of the drive below which a folder gets a low-space alert; also the default of the Storage Health page. A [path](Path) can set its own (`storage_low_space_percent` there). Default: `10`
+* **storage_critical_space_percent**: Free space in percent below which a folder is critical (not above `storage_low_space_percent`). A [path](Path) can set its own. Default: `5`
 
 ### Scheduler
 
@@ -72,12 +73,38 @@ Control parallel processing for different task types:
 
 ### Database
 
+* **database_type**: `sqlite` (default: the files `data.db` and `imdb.db` in `./databases`) or `mysql` (a MySQL 8 or MariaDB 10.6 server or newer). Takes effect after a restart
+* **database_dsn**: the MySQL connection of the main database, `user:password@tcp(host:3306)/database`. The database must exist; the program creates its tables on the first start
+* **imdb_database_dsn**: the MySQL connection of the IMDb database, in a database of its own (the IMDb import replaces its tables)
 * **max_database_backups**: Maximum number of database backup files to retain (default: `0`, disabled). They are written to `./backup` (Docker: the `/app/backup` volume; map it to a host folder so the backups outlive the container, see [Install](Install))
 * **database_backup_stop_tasks**: Pause tasks during database backup (default: `false`)
+
+#### MySQL or MariaDB instead of SQLite
+
+1. Create two empty databases and a user that may create tables and triggers in them, for example:
+   ```sql
+   CREATE DATABASE gmd CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE DATABASE gmd_imdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'gmd'@'%' IDENTIFIED BY 'secret';
+   GRANT ALL ON gmd.* TO 'gmd'@'%';
+   GRANT ALL ON gmd_imdb.* TO 'gmd'@'%';
+   ```
+2. Set `database_dsn` and `imdb_database_dsn`; leave `database_type` at `sqlite` for now.
+3. To take your data along: **Tools → Database Maintenance → Copy to MySQL**. It copies `data.db` and `imdb.db` into the two databases (replacing what they hold) as the background job `CopyToMySQL`; the log says when it is done. A new install skips this step.
+4. Set `database_type = "mysql"` and restart.
+
+Notes:
+
+* The SQLite files stay as they are, so going back is setting `database_type = "sqlite"` again (changes made in MySQL meanwhile stay in MySQL).
+* Backups: **Create Database Backup** and `max_database_backups` are for SQLite. Back up a MySQL server with its own tools (`mysqldump`, `mariadb-backup`). **Vacuum** does nothing there; the integrity check runs `CHECK TABLE` over every table.
+* Texts in a column the program looks things up by (titles, paths, names) are stored up to 768 characters.
+* The IMDb import (`init_imdb`) still builds a SQLite file first; the program then loads it into the IMDb database table by table.
 
 ### File Operations
 
 * **enable_file_watcher**: Auto-reload config.toml on file changes (may use more RAM) (default: `false`)
+* **config_skip_comments**: When the program saves config.toml (settings pages, setup wizard), leave out the description comment above every setting. The file gets much shorter; the descriptions stay on the settings pages and here. Applies from the next save. Default: `false`
+* **config_skip_empty**: When saving, leave out settings whose value is empty (`''`, `[]`, `{}`), `0` or `false`, with their comment. A missing setting reads exactly like one with that value, so nothing changes and defaults still apply. Together with `config_skip_comments` a typical config.toml shrinks to about a sixth of its lines. The **Series Config** page saves its files (series, books, audiobooks, music, comics: `manual_config_file`) the same way; they never have comments. There an empty value that overrides a `[global]` default (e.g. `dont_search = false` while `[global]` has `search = false`) is kept. Default: `false`
 
 ### Indexer Behavior
 
@@ -96,12 +123,12 @@ Configure which metadata APIs to use for movies and TV series.
 
 ### Movie Metadata Sources
 
-Enable/disable different metadata providers:
+Each switch turns a source on for both uses: identifying a movie by its title (RSS and file names, `movie_rss_meta_source_priority` / `movie_parse_meta_source_priority`) and fetching its details in `movie_meta_source_priority` order. A source in a priority list whose switch is off is skipped. Missing in the file means `false`; a new configuration has IMDb and TMDb on. Config Check warns when every source of a list is switched off.
 
-* **movie_meta_source_imdb**: Use local IMDB database (recommended: `true`)
-* **movie_meta_source_tmdb**: Use The Movie Database API (has most info, recommended: `true`)
-* **movie_meta_source_omdb**: Use Open Movie Database API (optional if IMDB enabled)
-* **movie_meta_source_trakt**: Use Trakt API (recommended: `true`)
+* **movie_meta_source_imdb**: Use the local IMDb database: titles, years, ratings, runtimes, no plot (recommended: `true`)
+* **movie_meta_source_tmdb**: Use The Movie Database API (has most info, needs `themoviedb_apikey`, recommended: `true`)
+* **movie_meta_source_omdb**: Use the Open Movie Database API (needs `omdb_apikey`; optional if IMDb is on)
+* **movie_meta_source_trakt**: Use Trakt for movie details (needs `trakt_client_id`); not used to identify titles
 
 ### Movie Alternate Titles
 
@@ -109,7 +136,6 @@ Enable/disable alternate title lookups:
 
 * **movie_alternate_title_meta_source_imdb**: IMDB alternate titles
 * **movie_alternate_title_meta_source_tmdb**: TMDB alternate titles (recommended)
-* **movie_alternate_title_meta_source_omdb**: OMDB alternate titles
 * **movie_alternate_title_meta_source_trakt**: Trakt alternate titles
 
 ### Series Metadata Sources
@@ -119,30 +145,42 @@ Enable/disable alternate title lookups:
 * **serie_alternate_title_meta_source_imdb**: IMDB alternate titles for series
 * **serie_alternate_title_meta_source_trakt**: Trakt alternate titles for series
 * **serie_meta_source_plex**: Use your Plex server (`plex_server_url`, `plex_token`) for series and episodes - only series in your Plex libraries, matched by TVDB, IMDb or TMDb ID; episode titles, plots and air dates fill gaps the other sources leave (e.g. plots in your library language). Default: `false`
-* **serie_meta_source_jellyfin**: The same with your Jellyfin server (`jellyfin_server_url`, `jellyfin_token`). Default: `false`
+* **serie_meta_source_jellyfin**: The same with your Jellyfin server (`jellyfin_server_url`, `jellyfin_token`); `jellyfin` must be in `serie_meta_source_priority` too. Default: `false`
 * **emby_server_url**, **emby_token**: An Emby server (and API key) told about imports
 * **refresh_media_servers**: After files were organized, the Plex, Jellyfin and Emby servers above scan them: Plex the section holding the folder (only that folder when a section's folder matches, else every section of the type), Jellyfin and Emby the new files' folders. Imports within a minute go together. Default: `false`
 * **media_server_path_map**: When the media servers see the library under other paths (Docker), `"app path=server path"` entries, e.g. `["/data2=/mnt/archive"]`; the longest matching prefix counts. Default: `[]`
 * **plex_path_map**, **jellyfin_path_map**, **emby_path_map**: The same entries for one server only, when it sees the library under other paths than the others. When set, `media_server_path_map` doesn't apply to that server. Default: `[]` (`media_server_path_map`)
-* **movie_meta_source_jellyfin**: Use your Jellyfin server for movies (only movies in its libraries, matched by IMDb or TMDb ID). Default: `false`
+* **movie_meta_source_jellyfin**: Use your Jellyfin server for movies (only movies in its libraries, matched by IMDb or TMDb ID). It is asked only when `jellyfin` is also in `movie_meta_source_priority` (the default list doesn't have it). Default: `false`
 
 ### Source Priority
 
 Define which sources take precedence (first in array has highest priority):
 
-* **movie_meta_source_priority**: Priority for movie metadata (e.g., `["imdb", "tmdb", "trakt"]`)
-* **movie_parse_meta_source_priority**: Priority for file parsing (e.g., `["imdb", "tmdb"]`)
-* **movie_rss_meta_source_priority**: Priority for RSS scanning (keep minimal for speed, e.g., `["imdb"]`)
-* **serie_meta_source_priority**: Priority for series metadata: `tvdb`, `tvmaze`, `tmdb`, `trakt`, `plex`, `jellyfin`. The first source that delivers data may overwrite stored fields on a refresh, later ones only fill empty fields; episodes are listed by TVDB when it's in the list. `tmdb`, `trakt`, `plex` and `jellyfin` also need their `serie_meta_source_*` switch. Default: `["tvdb", "tvmaze", "tmdb", "trakt"]`
+* **movie_meta_source_priority**: Priority for movie details: `imdb`, `tmdb`, `omdb`, `trakt`, `plex`, `jellyfin` (e.g., `["imdb", "tmdb", "trakt"]`). On a refresh the first source that is switched on may overwrite stored fields, later ones only fill empty fields. Default: `["imdb", "tmdb", "omdb", "trakt"]`
+* **movie_parse_meta_source_priority**: Sources that identify a movie from a file name: `imdb`, `tmdb`, `omdb` (e.g., `["imdb", "tmdb"]`). Default: `["imdb", "tmdb", "omdb"]`
+* **movie_rss_meta_source_priority**: Sources that identify a movie from an RSS title: `imdb`, `tmdb`, `omdb` (keep minimal for speed, e.g., `["imdb"]`). Default: `["imdb", "tmdb", "omdb"]`
+* **serie_meta_source_priority**: Priority for series metadata: `tvdb`, `tvmaze`, `tmdb`, `trakt`, `plex`, `jellyfin`. The first source that delivers data may overwrite stored fields on a refresh, later ones only fill empty fields; episodes are listed by TVDB when it's in the list; `trakt`, `plex` and `jellyfin` then fill missing episodes and episode fields in list order (`tvmaze` and `tmdb` don't add episodes). `tmdb`, `trakt`, `plex` and `jellyfin` also need their `serie_meta_source_*` switch. Default: `["tvdb", "tvmaze", "tmdb", "trakt"]`
 
 ### Music Metadata Sources
 
-* **music_meta_source_priority**: Active music metadata providers in priority order
+* **music_meta_source_priority**: Active music metadata providers in priority order. A change applies when the general settings are saved (or config.toml is reloaded)
   * Empty list enables all providers in default order: `musicbrainz → acoustid → lastfm → discogs → deezer → theaudiodb → itunes`
   * To disable a provider, omit it from the list (e.g., `["musicbrainz", "lastfm", "discogs"]` skips AcoustID)
   * Warning: removing `musicbrainz` severely limits track-listing lookups
 * **music_meta_source_penalties**: Extra match distance for candidates from specific providers - a positive value makes them harder to match
   * Example: `music_meta_source_penalties = { discogs = 0.05, lastfm = 0.1 }`
+
+### Audiobook Metadata Sources
+
+Audible always identifies an audiobook (by its ASIN, in the group's `audible_region`) and gives its title, authors, narrators, series and runtime.
+
+* **audiobook_meta_source_priority**: The other sources, and the order their description is preferred in: `audible`, `audnex`, `openlibrary`
+  * `audible`: the description of Audible's own lookup
+  * `audnex`: Audnexus - the chapter lists (`replace_embedded_chapters`, matching by chapters), publisher, language, genres and its description. Left out: no Audnexus requests and no chapter lists
+  * `openlibrary`: the description of the matching Open Library book (searched by title and author; only a close match counts), for books whose Audible text is short or missing
+  * The description comes from the first source in the list that has one; Audnex and Open Library are only asked when the sources before them had none. When none has one, Audible's is kept. The other fields come from Audible first, the sources fill gaps
+  * Example: `["openlibrary", "audible", "audnex"]` prefers Open Library's description; `["audible"]` uses Audible alone
+  * A change applies when the general settings are saved. Default (empty): `["audible", "audnex", "openlibrary"]`
 
 ## External API Configuration
 
@@ -181,9 +219,8 @@ Define which sources take precedence (first in array has highest priority):
 
 * **goodreads_apikey**: Goodreads API key (note: Goodreads API is deprecated)
 * **discogs_token**: Discogs personal access token (higher rate limits than unauthenticated)
-* **spotify_client_id**: Spotify Web API client ID (get from https://developer.spotify.com/dashboard)
-* **spotify_client_secret**: Spotify Web API client secret (pairs with `spotify_client_id`)
-* **spotify_region**: Spotify market filter — ISO 3166-1 alpha-2 country code (e.g., `"US"`, `"GB"`)
+* **spotify_client_id**: client ID of an app from https://developer.spotify.com/dashboard, for [Sites](Sites) with `metadata = "spotify"` (catalog search only: titles, artists, albums, covers; the audio comes from `audio_search`)
+* **spotify_client_secret**: client secret of that app (pairs with `spotify_client_id`)
 * **acoustid_apikey**: AcoustID API key for audio fingerprint lookups (get from https://acoustid.org/api-key)
 * **lastfm_apikey**: Last.fm API key for charts and music metadata (get from https://www.last.fm/api/account/create)
 * **theaudiodb_api_key**: TheAudioDB API key (leave empty to use the free public key)
@@ -324,6 +361,7 @@ Disable SSL/TLS certificate verification per API (insecure — only use for trus
 
 Some releases have audio tracks without a language tag (common with older AVI rips), so `allowed_languages` can't tell what language they are. With a Whisper speech-recognition service, the organizer can listen to such tracks and identify the language. It's optional and only used by paths with [`detect_audio_language`](Path#audio-language-filtering) enabled.
 
+* **ytdlp_path**: path to yt-dlp for [Sites](Sites) (default: empty = `yt-dlp` from `PATH`); **Find** next to the field looks for it on the server and fills in the path with its version. Keep it current: sites change often
 * **whisper_url**: Base URL of the Whisper ASR webservice, e.g. `"http://192.168.1.10:9000"` (default: empty = off)
   * Needs `ffmpeg` (in the Docker image already; otherwise next to ffprobe in `ffprobe_path` or in PATH)
 
@@ -383,6 +421,10 @@ The same service also writes **lyrics in time** for the player's karaoke mode wh
   * Used by `musiccharts` and `bookbestsellers` lists, `htmlxpath` movie scraper lists and `htmlxpath` series scrapers, for sites that block direct requests (e.g. offiziellecharts.de) - see [Lists](Lists)
   * Container example: `ghcr.io/browserless/chromium`
 
+### AI image editing (photo editor)
+
+* **ai_image_url**, **ai_image_key**, **ai_image_model**: an OpenAI-compatible images API (`POST <url>/images/edits`) for the photo editor's **AI edit** ([Photos](Photos)). OpenAI: `ai_image_url = "https://api.openai.com/v1"`, a key from platform.openai.com (the edits are billed to it) and `ai_image_model = "gpt-image-1"` (or `gpt-image-1-mini`, `dall-e-2`). A compatible self-hosted server keeps the pictures at home; leave the key empty if it has none. [Photos](Photos#ai-editing-with-a-local-server) has a guide for one in Docker (stable-diffusion.cpp with FLUX.2 klein). The picture being edited is sent to that service. On the configuration page they are in the **Photos** group; **Test** asks the service for its models (`GET <url>/models`) with the key, and the setup wizard asks for them too. Empty `ai_image_url` (default): no AI edit
+
 ### Archive Extraction
 
 * **unrar_path**: Path to unrar executable (leave empty to use system PATH)
@@ -411,7 +453,7 @@ The Library page plays everything in the browser. Files the browser can play are
 ### Covers and caches
 
 * **cover_cache_dir**: Folder for covers and posters (loaded once from TMDb, TheTVDB, the music and book providers, Plex or Jellyfin). Next to it live the other caches: `emulatorjs`, `scummvm` and `boxedwine` (browser game players), photo thumbnails, converted subtitles, karaoke instrumentals. In Docker the default is `/app/cache/covers`, inside the `/app/cache` volume (map it to a host folder, see [Install](Install); it can grow to several GB). It can be emptied any time; everything is fetched or made again when needed. Default: `./cache/covers`
-* **cache_keep_days**: How long the files of a cache folder are kept, as `'folder=days'` entries, e.g. `['subs=30', 'sprites=90']`. The job *Clean up file cache* removes files of these folders made more than that many days ago; they are made again when needed. Folders: `covers`, `subs`, `karaoke`, `photos`, `gamecovers` (ScreenScraper covers in `ss` stay), `sprites`, `gamepacks`. The browser players, the Jellyfin web client and running transcodes are never aged out. Not listed or `0`: kept as long as they are used (game packages: removed after 30 days unused). The Cache Manager shows the retention under the folder.
+* **cache_keep_days**: How long the files of a cache folder are kept. On the configuration page each row is a cache folder (selection) and its days; in the file they are `'folder=days'` entries, e.g. `['karaoke=14', 'subs=30']`. The job *Clean up file cache* removes files of these folders made more than that many days ago; they are made again when needed. Folders: `covers`, `subs`, `karaoke`, `photos`, `gamecovers` (ScreenScraper covers in `ss` stay), `sprites`, `gamepacks`. `karaoke`: an instrumental of the separation service takes about as much space as its song, so give it a short retention. It counts from the song's last karaoke play, the old ones are also removed after every new separation, and a removed one isn't separated again by *Precache Media Files* - only when the song is played in karaoke mode again (until then the player takes the vocals out with ffmpeg). The browser players, the Jellyfin web client and running transcodes are never aged out. Not listed or `0`: kept as long as they are used (game packages: removed after 30 days unused). The Cache Manager shows the retention under the folder.
 
 **System → Cache Manager** lists these folders with their size and empties one at a time (the covers looked up on ScreenScraper are kept), and **Remove unused** deletes covers, thumbnails and subtitles nothing uses any more.
 
@@ -590,7 +632,7 @@ Build and start it with `docker compose up -d --build`, then set `karaoke_separa
 
 * **suggestions_enabled**: Suggest movies and series to add that fit what the database has (Library Tasks → [Suggestions](Web#suggestions), job *Find Suggestions* daily). Default: `false`. The Library's *Suggested for you* row for the accounts doesn't need it: each account switches that on itself.
 * **watched_across_groups**: Marking a movie or episode watched or unwatched (or playing it to the end) does the same for that title in the other media groups that have it (e.g. `movie_EN` and `movie_DE`), for the account that watched it. Only the watched state is shared, not the position. This is every account's default; each can change it on My Account. Default: `false`
-* **watched_sync_user**: Account (`admin` for the built-in login) whose watched state is synced every 6 hours with Plex, Jellyfin and/or Trakt. Watched on one side is marked watched on the other; unwatching isn't passed on. Where a server stopped in a film is taken over when the account has no history of it. Movies match by IMDb/TMDb ID, episodes by the series' TVDB/IMDb ID and season/episode. Empty: no sync
+* **watched_sync_user**: Account (`admin` for the built-in login) whose watched state is synced every 6 hours with Plex, Jellyfin and/or Trakt. Watched on one side is marked watched on the other; unwatching isn't passed on. Where a server stopped in a film is taken over when the account has no history of it. Movies match by IMDb/TMDb ID, episodes by the series' TVDB/IMDb ID and season/episode. A title in several media groups gets the server's watched state in each of them when the account shares watched state (`watched_across_groups` or its own choice on My Account), otherwise in one. Empty: no sync
 * **watched_sync_plex**: Sync with the Plex server of `plex_server_url`, as the account `plex_token` belongs to. Default: `false`
 * **watched_sync_jellyfin_user**: User on the Jellyfin server of `jellyfin_server_url` to sync with (`jellyfin_token` must be an API key). Empty: no Jellyfin sync
 * **watched_sync_emby_user**: User on the Emby server of `emby_server_url` to sync with (`emby_token` must be an API key). Empty: no Emby sync
@@ -601,14 +643,14 @@ Build and start it with `docker compose up -d --build`, then set `karaoke_separa
 
 * **user_mail_notification**: Name of a `[[notification]]` entry of type `sendmail`, `mailgun` or `sendgrid`. Accounts with an e-mail address (My Account) also get their messages by mail: a request approved or declined, a requested title downloaded, a reported file handled, an answer of the admin. Admins get their messages (account requests, requests, reports, messages, uploads, storage alerts, connection problems) by mail the same way when they chose mail for them. The entry's sender is used. The mails are HTML with a text part, framed with the brand's icon, name and subtitle; their texts are templates, changed on Configuration → [Mail Templates](Web#mail-templates). Empty: messages only in the web interface (bell icon)
 * **user_push_notification**: Name of a `[[notification]]` entry of type `ntfy`, `pushover` or `telegram`. Accounts enter their own recipient (ntfy topic, Pushover user key or Telegram chat ID) on My Account and choose per event what is pushed; the entry's server, app token or bot is used. Empty: no push messages
-* **admin_contact_notifications**: Names of `[[notification]]` entries that pass on the messages accounts send the admin from My Account (reason and text). Every message is also kept in the **Inbox** (tab Messages). Example: `["pushover-admin"]`
+* **admin_contact_notifications**: Names of `[[notification]]` entries that pass on the messages accounts send the admins from My Account (reason and text): the default of every admin who hasn't chosen destinations on My Account → Messages. Every message is also kept in the **Inbox** (tab Messages). Example: `["pushover-admin"]`
 * **upload_dir**: Folder accounts with the upload feature put files of any kind in (My Account → Upload), each into `<upload_dir>/<account>/`. Nothing goes into the library by itself: the admin screens them in the **Inbox** (tab Uploads: download or delete; every file still there counts as open, also on the bell) and moves what he keeps into the media folders. In Docker map it to a volume; not one of the media folders. Default: empty (no uploads besides pictures)
-* **admin_upload_notifications**: Names of `[[notification]]` entries that tell the admin when an account uploaded files (once it paused for two minutes). Example: `["pushover-admin"]`
+* **admin_upload_notifications**: Names of `[[notification]]` entries that tell the admins when an account uploaded files (once it paused for two minutes): the default of every admin who hasn't chosen destinations on My Account → Messages. Example: `["pushover-admin"]`
 
 ## Photos and Games
 
-* Photos: `photo_scan_hours`, `photo_place_lookup`, `photo_map_tiles`, `photo_ai_url` - see **[Photos](Photos)** (with the Immich machine-learning container)
-* Games: `game_scan_hours`, `igdb_client_id`, `igdb_client_secret`, `screenscraper_devid`, `screenscraper_devpassword`, `screenscraper_user`, `screenscraper_password`, `game_cover_lookups_per_day`, `thegamesdb_apikey` - see **[Games](Games)**
+* Photos: `photo_diary_gap_days`, `photo_place_lookup`, `photo_map_tiles`, `photo_ai_url` - see **[Photos](Photos)** (with the Immich machine-learning container); `ai_image_url`, `ai_image_key`, `ai_image_model` (the editor's AI edit, see above)
+* Games: `igdb_client_id`, `igdb_client_secret`, `screenscraper_devid`, `screenscraper_devpassword`, `screenscraper_user`, `screenscraper_password`, `game_cover_lookups_per_day`, `thegamesdb_apikey` - see **[Games](Games)**
 * Comics: `comic_vine_apikey` - Comic Vine API key for comic series (manga come from AniList without a key) - see **[Comics](Comics)**
 
 ## Branding
@@ -629,6 +671,8 @@ brand_css = '''
 .sidebar, .sidebar-content, .sidebar-link, a.sidebar-link { background: #2c1a3a; }
 '''
 ```
+
+* **help_wiki_url**: Where the help comes from: the **Documentation** tab of the Help page, the wiki pages under `/help/wiki/<page>` and the **?** in the top bar, which opens the part of the wiki about the page you are on in a side panel. Empty (default): this wiki on GitHub; pages are kept a day in the cache folder `wiki` next to the cover cache (when GitHub can't be reached the kept copy is used however old), the pictures load from GitHub in the browser. An http(s) address: a copy of the wiki elsewhere (the page name and `.md` are appended). A folder on the server: the wiki's `.md` files there (in Docker inside the container, e.g. `/config/wiki` with a `git clone` of the wiki), for an install without internet. `off`: no wiki help. Admins see every wiki page; other accounts only [User Guide](User-Guide). Example: `help_wiki_url = "/config/wiki"`
 
 ## IMDB Indexer Configuration
 
@@ -672,6 +716,7 @@ webapikey = "your_secure_api_key_here"
 web_portal_enabled = true
 password_min_length = 10
 password_char_classes = 3
+require_two_factor = ""
 
 # HTTP
 user_agent = "go-media-downloader/2.0"
@@ -711,6 +756,10 @@ scheduler_disabled = false
 use_cron_instead_of_interval = false
 
 # Database
+database_type = "sqlite"
+# database_type = "mysql"
+# database_dsn = "gmd:secret@tcp(192.168.1.10:3306)/gmd"
+# imdb_database_dsn = "gmd:secret@tcp(192.168.1.10:3306)/gmd_imdb"
 max_database_backups = 5
 database_backup_stop_tasks = false
 
@@ -730,7 +779,6 @@ movie_meta_source_trakt = true
 # Movie Alternate Titles
 movie_alternate_title_meta_source_imdb = true
 movie_alternate_title_meta_source_tmdb = true
-movie_alternate_title_meta_source_omdb = false
 movie_alternate_title_meta_source_trakt = true
 
 # Series Metadata
@@ -757,7 +805,6 @@ goodreads_apikey = ""
 discogs_token = "your_discogs_token"
 spotify_client_id = "your_spotify_client_id"
 spotify_client_secret = "your_spotify_client_secret"
-spotify_region = "US"
 acoustid_apikey = "your_acoustid_key"
 lastfm_apikey = "your_lastfm_key"
 theaudiodb_api_key = ""

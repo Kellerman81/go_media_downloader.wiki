@@ -6,7 +6,9 @@ Welcome to the go_media_downloader wiki!
 
 **New users:** Start with the **[Installation Guide](https://github.com/Kellerman81/go_media_downloader/wiki/Install)** for step-by-step setup instructions for Windows, Linux, or Docker.
 
-The easiest start is the **Setup Wizard** of the web interface (`http://server:9090/admin`, user `admin`, password = `webapikey`), which creates media groups, paths, an indexer, a download client and lists. Everything can also be configured in `config.toml` - this wiki describes all settings.
+The easiest start is the **Setup Wizard** of the web interface: on the first start, open the one-time link from the console or container log (it signs you in and shows the generated `admin` password); later `http://server:9090/admin`, user `admin`, password = `webapikey`. The wizard creates media groups (also for photos and games), paths, an indexer, a download client and lists. Everything can also be configured in `config.toml` - this wiki describes all settings.
+
+`config/config.example.toml` in the repository is a complete example: every section and setting with its description, the first entry of each section fully commented, later entries with just their values. `config/series.example.toml` is the same for a series file of a `seriesconfig` list (`[global]` defaults, a TVDB series, a daily show, title-only episodes and two scraper sites). Both are checked by the tests, so they match the current version.
 
 ## Configuration Steps
 
@@ -47,6 +49,10 @@ You can configure these in any order:
 16. **[Comics](https://github.com/Kellerman81/go_media_downloader/wiki/Comics)** - Comic and manga groups like books: Comic Vine and AniList, search and download, the comic reader
 
 17. **[Apps](https://github.com/Kellerman81/go_media_downloader/wiki/Apps)** - WebDAV, Jellyfin API, Subsonic, OPDS, DLNA, desktop player, TV mode, Chromecast and AirPlay
+
+18. **[Sites](https://github.com/Kellerman81/go_media_downloader/wiki/Sites)** - Search YouTube, SoundCloud, Dailymotion and other sites, or the iTunes, Deezer and Spotify catalogs, and download into an import folder with yt-dlp
+
+19. **[User Guide](https://github.com/Kellerman81/go_media_downloader/wiki/User-Guide)** - For everyone with an account: Library and player, Photos, Games, Calendar, Add Media and requests, My Account, apps. Accounts without the admin role see only this page in the web interface's help
 
 ## Optional AI and helper containers
 

@@ -7,7 +7,8 @@ Indexers are used to search for and discover media releases. Currently, go_media
 All indexers require these parameters:
 
 * **name**: Unique identifier for the indexer
-* **type**: Indexer protocol type (currently only `newznab`)
+* **type**: the indexer's API: `newznab` (Usenet indexers, NZBHydra), `torznab` or `torrent` (torrent indexers with a Torznab API: Jackett, Prowlarr; same client), `torrentrss` (a feed without search, used only by the RSS searches). Whether it delivers NZBs or torrents is `protocol`.
+  * An indexer that can't search by IMDb or TheTVDB id (many Jackett trackers, e.g. limetorrents) answers an id search with "does not support the requested query". It is then searched by title for that media type until the next start, and the answer doesn't count as a failure (no `failed_indexer_block_time` block).
 * **enabled**: Enable or disable this indexer (`true`/`false`)
 
 ## Newznab/Torznab Indexers

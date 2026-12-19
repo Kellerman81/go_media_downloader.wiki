@@ -240,7 +240,7 @@ Use TMDB's discover API with custom filters.
 * `tmdbshowdiscover` - Discover TV shows
 
 **Parameters:**
-* **tmdb_discover**: Array of TMDB discover API parameters
+* **tmdb_discover**: Array of TMDB discover API parameters. The wand button next to each entry opens the **TMDb Discover Builder** ([Web](Web)): genres, companies, people and keywords by name, dates, ratings and a preview
 * **tmdb_pages**: Result pages to fetch per discover query (20 items each, default `1`)
   * Movies: see https://developer.themoviedb.org/reference/discover-movie
   * TV shows: see https://developer.themoviedb.org/reference/discover-tv
@@ -468,13 +468,16 @@ An optional `[global]` table sets defaults for every entry of the file that does
 ```toml
 [global]
 identifiedby = "date"   # default for identifiedby
+source = "none"         # default for source: tvdb, scraper, theporndb or none
 search = true           # false = every series defaults to dont_search = true
 upgrade = true          # false = every series defaults to dont_upgrade = true
 ```
 
 A value in the entry always wins, also `dont_search = false` against `search = false`.
 
-Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/admin/seriesconfig`) edits these files: **File defaults** above each file's series sets `[global]`, values that come from it are marked, and saves only the fields an entry sets, so untouched series keep following `[global]`.
+Changes to `identifiedby`, `dont_upgrade`, `dont_search`, `search_specials` and `ignore_runtime` only apply when the series is first imported; afterwards change them in the database. The web interface's **Series Config** page (`/admin/seriesconfig`) edits these files: pick the file in the **Config file** dropdown (with its kind, number of entries and the list that imports it); **File defaults** above each file's series sets `[global]` (Source and Identified by for series files), values that come from it are marked, and saves only the fields an entry sets, so untouched series keep following `[global]`.
+
+`config/series.example.toml` in the repository shows every setting of a series file, including the scraper settings.
 
 **Series from a website (`source = "scraper"`):**
 

@@ -141,7 +141,7 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
 
 * **interval_download_check** / **cron_download_check**: Check the state of the downloads sent to download clients
   * Asks every client with open downloads for state and progress, marks failed downloads and makes their items searchable again (see [Download state tracking](Downloader#download-state-tracking))
-  * Empty (with an empty cron) uses the default of `"2m"`
+  * Empty (with an empty cron) uses the default of `"2m"`; `"off"` switches it off
   * Not recorded in the job history
 
 ### File Scanning
@@ -182,14 +182,25 @@ Each task has both `interval_*` and `cron_*` variants. Leave empty to disable.
   * Recommended: `"6h"`
 
 * **interval_movie_collections** / **cron_movie_collections**: Checks the monitored TMDB collections (Library movie dialog: *Add new movies automatically*) for new movies and adds them to the collection's list
-  * Empty (with an empty cron) uses the default of `"1d"`
+  * Empty (with an empty cron) uses the default of `"1d"`; `"off"` switches it off
 
 * **interval_file_cache_cleanup** / **cron_file_cache_cleanup**: Cleans the cover and subtitle cache: removes cached covers and episode thumbnails of entries no list has any more, and converted subtitles of removed or replaced files (everything is rebuilt when needed)
-  * Empty (with an empty cron) uses the default of `"1d"`
+  * Empty (with an empty cron) uses the default of `"1d"`; `"off"` switches it off
 
-Photos and Games have their own scan intervals in `[general]` (`photo_scan_hours`, `game_scan_hours`), see [Photos](Photos) and [Games](Games).
+### Jobs with a default interval
 
-Jobs without a scheduler setting: **Find Suggestions** runs daily while `suggestions_enabled` is on ([Suggestions](Web#suggestions)); **Run Exports** checks every 15 minutes while an export has an interval ([Exports](Lists#exports)); **Run Backups** runs hourly while a backup target is enabled ([Backup](Backup)).
+These jobs run by themselves while they have something to do, at the default below. Set an interval or a cron to change it, `"off"` (on the Scheduler page: unit *off — Switched off*) to stop the job. They are read from the scheduler named `Default` only.
+
+* **interval_watched_sync** / **cron_watched_sync**: Sync Watched State with Plex, Jellyfin, Emby and Trakt, while `watched_sync_user` is set. Default `"6h"`
+* **interval_storage_check** / **cron_storage_check**: Check Storage: free space and reachability of the data and import folders, sends the **Storage alert** ([General](General)). Default `"6h"`
+* **interval_photo_scan** / **cron_photo_scan**: Scan Photos, while picture groups exist ([Photos](Photos)). Default `"12h"`
+* **interval_game_scan** / **cron_game_scan**: Scan Games, while game groups exist ([Games](Games)). Default `"12h"`
+* **interval_age_ratings** / **cron_age_ratings**: Fill Age Ratings from TMDB, while a TMDB key is set. Default `"6h"`
+* **interval_game_downloads** / **cron_game_downloads**: Games: Downloads and Covers, while game groups exist. Default `"30m"`
+* **interval_precache** / **cron_precache**: Precache Media Files, while a group uses precaching. Default `"30m"`
+* **interval_exports** / **cron_exports**: Run Exports: looks for exports whose own interval is over, while an export has one ([Exports](Lists#exports)). Default `"15m"`
+* **interval_backups** / **cron_backups**: Run Backups, while a backup target is enabled ([Backup](Backup)). Default `"1h"`
+* **interval_suggestions** / **cron_suggestions**: Find Suggestions, while `suggestions_enabled` is on ([Suggestions](Web#suggestions)). Default `"1d"`
 
 ## Example Configurations
 

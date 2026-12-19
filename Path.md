@@ -9,6 +9,8 @@ All paths require these parameters:
 * **name**: Unique identifier for the path
 * **path**: Absolute directory path for media storage
 * **min_free_space_gb**: Reserve for the destination drive in GB. A positive value overrides the General setting for the path. Set it to `0` to inherit [General](General). The downloader checks the first library path of the group. The organizer checks the destination drive before cross-drive copies. Same-drive renames can continue.
+* **storage_low_space_percent**: Free space in percent below which this folder gets a low-space **Storage alert** and incident (the storage check and the Storage Health page). Overrides `storage_low_space_percent` of [General](General), e.g. `2` for a big drive meant to stay nearly full (2 % of 20 TB is still 400 GB). `0` uses the General setting, `-1` switches the space alerts of this folder off (an unreachable folder is still reported). Default: `0`
+* **storage_critical_space_percent**: The same for the critical alert; never above the folder's low limit. `0` uses the General setting, `-1` = never critical. Default: `0`
 
 Use **Browse…** next to the Media Storage Directory (`path`), Presort Directory Path and Replaced Files Directory fields to select folders on the server; **Check Path** below the storage directory checks that the folder exists and is writable. Under File Permissions, select an owner, group, or public-access preset, or enter an octal mode in `set_chmod` and `set_chmod_folder`.
 
@@ -108,7 +110,7 @@ Control which audio languages are acceptable.
 
 * **allowed_languages**: Array of ISO 639-1/639-2 language codes
   * Example: `['eng', 'en', 'English', '']`
-  * Include empty string `''` for files without language metadata
+  * Include empty string `''` or `'und'` for files without language metadata (a track tagged `und` counts as untagged)
   * Uses ffprobe to detect audio tracks
 * **delete_wrong_language**: Delete files without allowed audio languages (`true`/`false`)
 * **detect_audio_language**: Identify audio tracks without a language tag (or tagged `und`) by listening, before the `allowed_languages` check (`true`/`false`, default `false`)

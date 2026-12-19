@@ -365,6 +365,16 @@ template_downloader = "downloader_name"
     * `'&season=complete'` for season pack preferences
   * Example: `'&extended=1&maxsize=5368709120'` for extended search with 5GB limit
 
+### Which searches use the indexer
+
+* **search_mode**: `all` (default; also empty), `manual`, `automatic` or `off` (Configuration → Quality: *Used By*)
+  * `all`: every search
+  * `manual`: only searches you start: the Search buttons of the web pages (Library, Search page, episodes), the REST API, and **Run now** in Job Management or on the Scheduler page. The scheduled searches (missing, upgrade, RSS, RSS seasons) skip it. Use it for an indexer with few API calls a day, or one you only want for a title the others don't find.
+  * `automatic`: only the scheduled searches
+  * `off`: no search uses it here (other quality profiles can still use the indexer)
+  * The indexer itself must still be enabled (`enabled` of the indexer; for RSS also `rss_enabled`).
+  * The card title of the entry shows the mode when it isn't `all`, e.g. *NZBgeek → SABnzbd (manual only)*.
+
 ### Quality/Indexer-Specific Filters
 
 * **skip_empty_size**: Skip releases with empty size information (`true`/`false`)
