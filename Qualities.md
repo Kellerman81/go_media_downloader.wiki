@@ -65,7 +65,7 @@ Control how searches are performed for missing media.
 
 ### Title-Based Searching
 
-* **search_for_title_if_empty**: Enable title-based searching when ID-based search yields no results (`true`/`false`)
+* **search_for_title_if_empty**: Enable title-based searching when ID-based search yields no results (`true`/`false`). Also decides about indexers that can't search by ID at all (their caps list no `imdbid`/`tvdbid`, e.g. Jackett): with it their titles are searched, without it (and without `search_for_alternate_title_if_empty`) they are skipped.
   * Requires `backup_search_for_title = true`
   * Default: `false`
 
@@ -393,6 +393,7 @@ template_downloader = "downloader_name"
 
 * **categories_indexer**: Indexer categories to search
   * Comma-separated list (no spaces): `'2000,2010,2020'`
+  * Only categories the indexer lists in its capabilities are sent; when it lists none of them, the indexer is skipped for this quality (see [Indexers](Indexers))
   * Common categories:
     * **Movies**: 2000 (Other), 2010 (Foreign), 2020 (SD), 2030 (HD), 2035 (HD-x265), 2040 (UHD), 2045 (3D), 2050 (BluRay), 2060 (WEB-DL)
     * **TV**: 5000 (Other), 5020 (Foreign), 5030 (SD), 5040 (HD), 5045 (UHD), 5050 (WEB-DL), 5060 (Sport), 5070 (Anime)
